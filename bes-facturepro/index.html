@@ -7445,6 +7445,16 @@ const CSS = `
 .ch-selbar .sp{flex:1;}
 @media (max-width:768px){.ch-gtbl{table-layout:auto;}}
 .ch-empty{padding:22px;text-align:center;color:var(--muted);}
+/* Fiche chantier : rubriques en colonnes (comme le tableau Second work) */
+.ch-cols{display:flex;gap:20px;overflow-x:auto;align-items:flex-start;padding:16px;background-color:#eceff3;background-image:radial-gradient(#cfd5dd 1.2px,transparent 1.2px);background-size:24px 24px;border-radius:10px;scroll-snap-type:x proximity;}
+.ch-zone{flex:0 0 480px;max-width:92vw;background:#fff;border:1px solid #dde3ea;border-radius:10px;overflow:hidden;scroll-snap-align:start;}
+.ch-zone>header{background:var(--zc);color:#fff;padding:12px 16px;font-family:'Space Grotesk','Inter',sans-serif;font-size:17px;font-weight:700;}
+.ch-zbody{padding:10px;}
+.ch-zbody .card{box-shadow:none;border:0;margin:0;padding:0;}
+.ch-zbody .stats-grid{grid-template-columns:1fr 1fr !important;}
+.ch-jump{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px;}
+.ch-jump button{font:inherit;font-size:13px;border:1px solid #dde3ea;border-left:4px solid var(--zc);background:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;}
+.ch-jump button:hover{border-color:var(--zc);}
 /* Design « tableau situations clients » (comme l'artifact Second work) */
 #ch-list{display:flex;flex-direction:column;gap:18px;padding:14px;background-color:#eceff3;background-image:radial-gradient(#cfd5dd 1.2px,transparent 1.2px);background-size:24px 24px;border-radius:0 0 10px 10px;}
 .ch-grp{background:#fff;border:1px solid #dde3ea;border-radius:10px;overflow:hidden;border-bottom:1px solid #dde3ea;}
@@ -7952,12 +7962,9 @@ function renderDetail(){
   const cl = clientOf(ch.clientNom) || {};
   const st = ch.statut || 'en_cours';
   const tabs = [['devis','📄 Devis & factures ('+ch.devis.length+')'],['livraison','🚚 Livraison ('+s.nbLiv+'/'+s.nbTot+')'],['paiements','💰 Avances & reste'],['couts','💹 Coûts & bénéfice'],['docs','📁 Autres documents']];
-  let body = '';
-  if(curTab === 'devis') body = htmlDevis(ch);
-  else if(curTab === 'livraison') body = htmlLivraison(ch);
-  else if(curTab === 'paiements') body = htmlPaiements(ch, s);
-  else if(curTab === 'couts') body = htmlCouts(ch);
-  else body = htmlDocs(ch);
+  const zc = {devis:'#2a6fb0',livraison:'#1e8a4c',paiements:'#127a8a',couts:'#c27a10',docs:'#8a4fb0'};
+  const bodies = {devis:htmlDevis(ch), livraison:htmlLivraison(ch), paiements:htmlPaiements(ch, s), couts:htmlCouts(ch), docs:htmlDocs(ch)};
+  const body = '<div class="ch-cols">'+tabs.map(([k, l]) => `<section class="ch-zone" id="chz-${k}" style="--zc:${zc[k]}"><header>${l}</header><div class="ch-zbody">${bodies[k]}</div></section>`).join('')+'</div>';
 
   document.getElementById('ch-detail-view').innerHTML = `
   <span class="ch-back" onclick="chBack()">← Tous les chantiers</span>
@@ -7987,8 +7994,9 @@ function renderDetail(){
     <div class="stat-card amber"><div class="stat-label">Livraison</div><div class="stat-value" style="font-size:16px;">${s.pctLiv}%</div><span class="badge ba">${s.nbLiv}/${s.nbTot} produits</span></div>
     <div class="stat-card"><div class="stat-label">Facturé (TTC)</div><div class="stat-value" style="font-size:16px;">${fmt(s.facture)}</div><span class="badge bp">${allFactures(ch).length} facture(s)</span></div>
   </div>
-  <div class="tab-bar">${tabs.map(([k, l]) => `<div class="tab ${curTab===k?'active':''}" onclick="chTab('${k}')">${l}</div>`).join('')}</div>
+  <div class="ch-jump">${tabs.map(([k, l]) => `<button style="--zc:${zc[k]}" onclick="chTab('${k}')">${l}</button>`).join('')}</div>
   ${body}`;
+  const z = document.getElementById('chz-'+curTab); if(z && z.scrollIntoView) z.scrollIntoView({block:'nearest',inline:'start'});
 }
 
 // ── Onglet DEVIS & FACTURES
