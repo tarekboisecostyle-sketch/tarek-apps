@@ -398,7 +398,24 @@ body{flex-direction:column;}
           <select id="flt-chantier-docs" onchange="renderDocs()"><option value="">Tous les chantiers</option></select>
           <input class="search-inp" placeholder="Rechercher N°, client, chantier…" id="flt-q-docs" oninput="renderDocs()" style="width:180px;">
           <button class="btn btn-outline btn-sm" id="btn-docs-arch" onclick="toggleDocsArch()">📦 Archive</button>
+          <button class="btn btn-outline btn-sm" id="btn-docs-refs" onclick="toggleRefs()">🔢 Références</button>
         </div>
+      </div>
+      <div class="card" id="refs-panel" style="display:none;margin-bottom:14px;">
+        <div class="card-hdr" style="flex-wrap:wrap;gap:8px;">
+          <div class="card-title">🔢 Suivi des références</div>
+          <div class="mois-filter" style="flex-wrap:wrap;">
+            <select id="ref-type" onchange="refsReset()"><option value="FACTURE">Factures</option><option value="DEVIS">Devis</option></select>
+            <select id="ref-annee" onchange="refsReset()"></select>
+            <label style="font-size:11px;">Du N° <input type="number" min="1" id="ref-du" oninput="renderRefs()" style="width:70px;"></label>
+            <label style="font-size:11px;">au N° <input type="number" min="1" id="ref-au" oninput="renderRefs()" style="width:70px;"></label>
+            <select id="ref-vue" onchange="renderRefs()"><option value="">Toutes les références</option><option value="manque">Manquantes seulement</option><option value="ok">Existantes seulement</option></select>
+            <button class="btn btn-outline btn-sm" onclick="printRefs()">🖨 Imprimer</button>
+          </div>
+        </div>
+        <div id="ref-resume" style="padding:10px 16px;font-size:12px;"></div>
+        <div style="max-height:60vh;overflow:auto;"><table><thead><tr><th>Référence</th><th>État</th><th>Client</th><th>Date</th><th>TTC</th></tr></thead>
+        <tbody id="ref-list"></tbody></table></div>
       </div>
       <div class="card">
         <div class="card-hdr">
@@ -2488,7 +2505,13 @@ function renderDocs() {
     if(q && !d.num.toLowerCase().includes(q.toLowerCase()) && !(d.clientNom||'').toLowerCase().includes(q.toLowerCase()) && !(d.chantierNom||'').toLowerCase().includes(q.toLowerCase())) return false;
     return true;
   });
-  { const _m=sortSel('docs','flt-q-docs','renderDocs'); list.sort(cmpDocs); if(_m==='ancien') list.reverse(); }
+  {
+    const _m=sortSel('docs','flt-q-docs','renderDocs'), _s=document.getElementById('srt-docs');
+    if(_s && !_s.querySelector('option[value="ref-desc"]')) _s.insertAdjacentHTML('beforeend','<option value="ref-desc">🔢 N° référence : grand → petit</option><option value="ref-asc">🔢 N° référence : petit → grand</option>');
+    if(_m==='ref-desc'||_m==='ref-asc'){ const sens=_m==='ref-desc'?-1:1; list.sort((a,b)=>String(b.type).localeCompare(String(a.type)) || sens*(docSeqKey(a.num)-docSeqKey(b.num)) || String(a.num).localeCompare(String(b.num),'fr')); }
+    else { list.sort(cmpDocs); if(_m==='ancien') list.reverse(); }
+  }
+  if(document.getElementById('refs-panel').style.display!=='none') renderRefs();
   const tb = document.getElementById('list-docs');
   if(!list.length) { tb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:22px;color:var(--muted);">'+(window.docsArchView?'Archive vide':'Aucun document')+'</td></tr>'; return; }
   tb.innerHTML = list.map(d => {
@@ -2511,6 +2534,57 @@ function renderDocs() {
         <button class="btn-icon" style="color:var(--red);" onclick="delDoc(${ri})">🗑</button>
       </td></tr>`;
   }).join('');
+}
+
+// ── Suivi des références : quels numéros existent, lesquels manquent ──
+function refParse(num){ const m=String(num||'').trim().match(/^(?:[FD]\s*-?\s*)?(\d+)\s*-\s*(\d{4})/i); return m?{n:parseInt(m[1],10),an:m[2]}:null; }
+function toggleRefs(){
+  const p=document.getElementById('refs-panel'), ouvrir=p.style.display==='none';
+  p.style.display=ouvrir?'':'none';
+  if(!ouvrir) return;
+  const t=document.getElementById('flt-type-docs').value; if(t) document.getElementById('ref-type').value=t;
+  else document.getElementById('ref-type').value='FACTURE';
+  refsReset();
+}
+function refsReset(){ document.getElementById('ref-du').value=''; document.getElementById('ref-au').value=''; renderRefs(); }
+function refsData(){
+  const type=document.getElementById('ref-type').value, selAn=document.getElementById('ref-annee');
+  const tous=(D.docs||[]).filter(d=>d.type===type).map(d=>({d,r:refParse(d.num)}));
+  const annees=Array.from(new Set(tous.filter(x=>x.r).map(x=>x.r.an))).sort().reverse();
+  const an=annees.includes(selAn.value)?selAn.value:(annees[0]||String(new Date().getFullYear()));
+  selAn.innerHTML=(annees.length?annees:[an]).map(a=>`<option ${a===an?'selected':''}>${a}</option>`).join('');
+  const parN=new Map();
+  tous.filter(x=>x.r&&x.r.an===an).forEach(x=>{ if(!parN.has(x.r.n)) parN.set(x.r.n,[]); parN.get(x.r.n).push(x.d); });
+  const supp=new Map();
+  (D.suppressions||[]).filter(s=>s.type===(type==='FACTURE'?'Facture':'Devis')).forEach(s=>{ const r=refParse(s.label); if(r&&r.an===an&&!supp.has(r.n)) supp.set(r.n,s); });
+  const nums=Array.from(parN.keys()), min=nums.length?Math.min(...nums):1, max=nums.length?Math.max(...nums):0;
+  const eDu=document.getElementById('ref-du'), eAu=document.getElementById('ref-au');
+  const du=Math.max(1,parseInt(eDu.value,10)||min), au=Math.min(du+1999,parseInt(eAu.value,10)||max);
+  eDu.placeholder=min; eAu.placeholder=max;
+  const pre=type==='FACTURE'?'F':'D', lignes=[]; let nbOk=0; const manque=[];
+  for(let n=du;n<=au;n++){
+    const docs=parN.get(n);
+    if(docs){ nbOk++; docs.slice().sort((a,b)=>String(a.num).localeCompare(String(b.num),'fr')).forEach(d=>lignes.push({ok:true,ref:d.num,etat:d.archive?'📦 Archivée':'✅ Existe',client:d.clientNom||'',date:d.date||'',ttc:fmt(d.ttc)})); }
+    else { manque.push(n); const s=supp.get(n); lignes.push({ok:false,ref:`${pre}-${String(n).padStart(2,'0')}-${an}`,etat:s?'🗑 Manquante (supprimée le '+s.at+')':'❌ Manquante',client:s?(s.who||''):'',date:s?(s.date||''):'',ttc:s&&s.montant!=null?fmt(s.montant):''}); }
+  }
+  const vue=document.getElementById('ref-vue').value;
+  // Numéros manquants regroupés en intervalles : 54–56, 60, 62–63
+  const grp=[]; manque.forEach(n=>{ const g=grp[grp.length-1]; if(g&&n===g[1]+1) g[1]=n; else grp.push([n,n]); });
+  return { titre:(type==='FACTURE'?'Factures':'Devis')+' '+an+' — N° '+du+' à '+au, nbOk, nbManque:manque.length,
+    manquants:grp.map(g=>g[0]===g[1]?g[0]:g[0]+'–'+g[1]).join(', '),
+    lignes:lignes.filter(l=>!vue||(vue==='ok')===l.ok) };
+}
+function refsHtml(x){
+  const resume=`<strong>${escSor(x.titre)}</strong> · ✅ ${x.nbOk} existantes · ❌ <span style="color:#C0392B;font-weight:700;">${x.nbManque} manquantes</span>${x.nbManque?'<div style="margin-top:4px;">N° manquants : <strong>'+escSor(x.manquants)+'</strong></div>':''}`;
+  const rows=x.lignes.map(l=>`<tr${l.ok?'':' style="background:#FDECEA;"'}><td><strong style="font-family:var(--mono,monospace);">${escSor(l.ref)}</strong></td><td>${escSor(l.etat)}</td><td>${escSor(l.client)}</td><td>${escSor(l.date)}</td><td style="text-align:right;">${escSor(l.ttc)}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center;padding:16px;">Aucune référence</td></tr>';
+  return {resume,rows};
+}
+function renderRefs(){ const h=refsHtml(refsData()); document.getElementById('ref-resume').innerHTML=h.resume; document.getElementById('ref-list').innerHTML=h.rows; }
+function printRefs(){
+  const h=refsHtml(refsData()), w=window.open('','_blank');
+  if(!w){ notify('Autorisez les fenêtres pop-up pour imprimer','err'); return; }
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Références BES</title><style>body{font-family:Arial,sans-serif;font-size:11px;margin:0;}@page{size:A4;margin:12mm;}h2{color:#2E5A8E;}table{width:100%;border-collapse:collapse;margin-top:10px;}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left;}th{background:#2E5A8E;color:#fff;}tr{page-break-inside:avoid;}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}</style><h2>BOIS ECO-STYLE — Suivi des références</h2><div>${h.resume}</div><table><thead><tr><th>Référence</th><th>État</th><th>Client</th><th>Date</th><th>TTC</th></tr></thead><tbody>${h.rows}</tbody></table>`);
+  w.document.close(); w.focus(); setTimeout(()=>w.print(),300);
 }
 
 function delDoc(i) {
