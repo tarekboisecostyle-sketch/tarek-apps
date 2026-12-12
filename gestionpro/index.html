@@ -1089,7 +1089,6 @@ function _histData(k) {
  else { const dd = new Date(e.date + 'T12:00:00'); dd.setDate(dd.getDate() - 6); deb = dd.toISOString().slice(0, 10); }
  return { n: i + 1, du: deb, au: e.date, montant: e.du, offert: e.offert, paye: 0, dates: [] };
  });
- const idxDe = d => { let i = semaines.findIndex(w => d >= w.du && d <= w.au); if (i < 0) i = d < k.debut ? 0 : semaines.length - 1; return i; };
  const pays = [];
  D.cafes.filter(x => _dansContrat(k, x) && !(x.offert === true || (+x.loyerConvenu === 0 && /offert/i.test(x.note || ''))))
  .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
@@ -1100,9 +1099,9 @@ function _histData(k) {
  vs = vs.filter(v => +v.montant > 0.5);
  vs.forEach(v => pays.push({ date: v.date || x.date, montant: +v.montant, ref: x.note || ('Loyer du ' + _dFr(x.date)), frais: 0 }));
  if (+x.charges > 0) pays.push({ date: x.date, montant: 0, ref: (x.note || '') + ' — frais', frais: +x.charges });
- // Répartition sur la semaine visée (le surplus passe aux semaines suivantes)
+ // Répartition dans l'ordre : toujours la plus ancienne échéance non soldée d'abord (les impayés restent à la fin)
  if (!semaines.length) return;
- let amt = vs.reduce((a, v) => a + +v.montant, 0), i = idxDe(_semaineVisee(x));
+ let amt = vs.reduce((a, v) => a + +v.montant, 0), i = 0;
  const dates = vs.map(v => v.date || x.date);
  while (amt > 0.5 && i < semaines.length) {
  const w = semaines[i], part = Math.min(amt, Math.max(0, w.montant - w.paye));
