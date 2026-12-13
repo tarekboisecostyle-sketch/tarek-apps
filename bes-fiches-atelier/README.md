@@ -5,6 +5,13 @@ Application de production de BOIS ECO-STYLE : saisie des meubles (placards, cuis
 - Application : `index.html` (fichier unique, sans installation)
 - Enregistrement des projets : navigateur (local) et Supabase (table `fiches_projets`)
 
+## Saisie placard / dressing en étapes (déc. 2026)
+- Le formulaire placard suit l'ordre de Shark Cutter : 1 Type de placard (ouvert, coulissant, battant), 2 Panneaux, 3 Forme, 4 Modèle (nombre de colonnes + réglage par colonne), 5 Mesures, 6 Corniche (caisson haut), 7 Pose, 8 Montage, 9 Dos. Une étape ouverte à la fois, résumé de chaque étape dans son titre, « Suivant », total des pièces en bas.
+- Corniche « Avec caisson haut » : ajoute un placard battant au-dessus (produit P2…), et retire sa hauteur de H. « Sans corniche » le retire.
+- Format des plaques MDF 18 au choix (2800 × 2100, 2800 × 1800, 3660 × 2100, 3050 × 2100) avec comparaison : plaques, % de chute et m² de chute pour chaque format. Le format choisi sert au plan de découpe et à la liste d'achat.
+- Pas encore calculé : forme en L ou en U (ajouter un produit pour le retour), montage dessus/dessous posés sur les côtés, colonnes en caissons séparés. La pose (encastré, contre un mur, libre) donne une indication seulement.
+- Cuisine, meuble TV et meuble : mêmes réglages, rangés dans le même ordre, sans les étapes propres au placard.
+
 ## Cuisine : plan de travail, électroménager, rendu client
 
 - **Plan de travail** (30 mm, 20 mm devant les façades) dessiné en 3D au-dessus des caissons bas de la cuisine, coupé au droit d'un frigo ou d'une cuisinière ; longueur et profondeur dans la liste d'achat

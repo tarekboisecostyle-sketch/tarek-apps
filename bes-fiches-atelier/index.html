@@ -380,6 +380,47 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5p
 tr.drow{cursor:pointer}
 tr.drow:hover td{background:var(--accent-soft)}
 tr.drow.on td{background:#ffe2c6;color:#121212}
+/* ---------- saisie en étapes (ordre type Shark Cutter) ---------- */
+.wz{display:grid;gap:8px;min-width:0}
+.wz-step{border:1px solid var(--line);background:var(--surface);min-width:0}
+.wz-step[hidden]{display:none}
+.wz-h{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;background:none;border:0;cursor:pointer;text-align:left;color:var(--fg);font:inherit}
+.wz-n{flex:0 0 26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:600 13px var(--f-body);display:grid;place-items:center}
+.wz-step.open .wz-n{background:var(--accent);color:var(--surface)}
+.wz-step.open{border-color:var(--accent)}
+.wz-t{display:flex;flex-direction:column;min-width:0;flex:1}
+.wz-t b{font:600 14px var(--f-body)}
+.wz-t small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wz-ch{color:var(--muted);transition:transform .15s;font-size:12px}
+.wz-step.open .wz-ch{transform:rotate(180deg)}
+.wz-b{display:none;padding:2px 12px 12px;gap:12px;min-width:0}
+.wz-step.open .wz-b{display:grid}
+.panel .wz-b fieldset{border-left:0;padding-left:0}
+.wz-b fieldset.wz-main>legend{display:none}
+.wz-next{justify-self:end}
+.wz-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wz-cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wz-card{border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:10px 6px;cursor:pointer;display:grid;justify-items:center;align-content:start;gap:6px;font:500 12.5px var(--f-body);text-align:center}
+.wz-card svg{width:44px;height:44px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.wz-card[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.wz-cols{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.wz-foot{position:sticky;bottom:0;z-index:2;background:var(--surface);border-top:1px solid var(--line);padding:8px 0 0;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.plcmp{width:100%;border-collapse:collapse;font-size:12.5px}
+.plcmp th,.plcmp td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+.plcmp th{font-weight:600;color:var(--muted)}
+.plcmp td.num{text-align:right}
+.plcmp tr.best td{color:var(--ok);font-weight:600}
+.plcmp tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.plcmp .btn{padding:2px 8px;font-size:12px}
+.plcmp small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+.plcmp tr.best small{color:var(--ok)}
+.plcmp .nw,.plcmp td.num{white-space:nowrap}
+#plCmp2{max-width:640px;margin:0 0 14px}
+.wz.nowiz .wz-h{cursor:default;pointer-events:none}
+.wz.nowiz .wz-ch,.wz.nowiz .wz-next,.wz.nowiz .wz-pl{display:none!important}
+.wz.nowiz .wz-b{display:grid}
+.wz.nowiz .wz-t small{display:none}
+.wz:not(.nowiz) .wz-np{display:none!important}
 </style>
 
 <div class="wrap">
@@ -729,9 +770,10 @@ tr.drow.on td{background:#ffe2c6;color:#121212}
   </div>
   <div class="acc" id="acc"></div>
   <div class="sec-head" style="margin-top:22px">
-    <h3>Plan de découpe sur plaques 2800 × 2100</h3>
+    <h3 id="nestTitle">Plan de découpe sur plaques 2800 × 2100</h3>
     <p class="muted" id="nestSum"></p>
   </div>
+  <div id="plCmp2"></div>
   <div class="nestgrid" id="nestBox"></div>
   <div class="sec-head" style="margin-top:22px">
     <h3>Liste d'achat · <span class="ar">لائحة الشراء</span></h3>
@@ -843,9 +885,10 @@ function read(){
   Object.assign(S,{L:v('inL'),H:v('inH'),P:v('inP'),socle:Math.max(0,v('inSocle')),base:$('#inBase').value,doors:$('#inDoors').value,nc:+$('#inNc').value,plinthe:$('#inPlinthe').checked,q:Math.max(1,v('inQ')),
     chantier:$('#inChantier').value,fix:$('#inFix').value,produit:$('#inProduit').value});
   R={ep:v('rEp')||18,chant:+$('#rChant').value,ded:$('#rDed').checked,jp:v('rJp'),jj:v('rJj'),dosEp:+$('#inDosEp').value,dosMode:$('#inDosMode').value,dosPl:$('#inDosPl').value,rp:v('rRainP'),rr:v('rRainR'),ret:v('rRet'),kerf:v('rKerf'),icale:v('rIcale'),rail:v('rRail'),cmin:v('rCmin')||650,rec:v('rRec'),cded:v('rCded'),cj:v('rCj'),tH:v('rTh'),tF:+$('#rTf').value,trim:v('rTrim'),surl:document.getElementById('rSurl')?v('rSurl'):30,poign:document.getElementById('rPoign')?v('rPoign'):30,priseB:($('#rPriseB')||{}).value||'gola',priseH:($('#rPriseH')||{}).value||'push',priseC:($('#rPriseC')||{}).value||'integ',ptH:document.getElementById('rPtH')?v('rPtH'):900,ptE:document.getElementById('rPtE')?v('rPtE'):20,tas:document.getElementById('rTas')?v('rTas'):20,gola:document.getElementById('rGola')?v('rGola'):30,golaC:document.getElementById('rGolaC')?v('rGolaC'):30,regl:document.getElementById('rRegl')?v('rRegl'):0,fil:$('#rFil').checked,matF:(($('#rMatF')||{}).value||'').trim(),sepF:!$('#rSepF')||$('#rSepF').checked};
+  R.plate=(document.getElementById('rPlate')||{}).value||'';
 }
 
-const plateOf=m=>{const dm=R.dosEp===3?'HDF 3':'MDF '+R.dosEp;if(m===dm&&R.dosEp<18&&R.dosPl)return R.dosPl.split('x').map(Number);return m==='HDF 3'?[2440,1220]:[2800,2100];};
+const plateOf=m=>{const dm=R.dosEp===3?'HDF 3':'MDF '+R.dosEp;if(m===dm&&R.dosEp<18&&R.dosPl)return R.dosPl.split('x').map(Number);if(m==='HDF 3')return [2440,1220];if(R.plate&&/^MDF 18/.test(m))return R.plate.split('x').map(Number);return [2800,2100];};
 const APPH={four:600,mo:390,hotte:180};
 function compute(){
   const e=R.ep,d=R.ded?R.chant:0,sc=S.base==='aucun'?0:S.socle,Hi=S.H-sc-2*e,nc=S.comps.length,de=R.dosEp,mode=R.dosMode,rp=R.rp,rr=R.rr;
@@ -1219,8 +1262,8 @@ function perspective(r){
 const isFront=p=>p.key==='porte'||p.key==='ftir';
 /* groupes de débit : caissons puis façades (si séparés) */
 const debitGroups=list=>R.sepF?[['strc',list.filter(p=>!isFront(p))],['facs',list.filter(isFront)]].filter(g=>g[1].length):[[null,list]];
-function nest(list,mat,grp){
-  const [w0,h0]=plateOf(mat),PL={w:w0,h:h0};
+function nest(list,mat,grp,plate){
+  const [w0,h0]=plate||plateOf(mat),PL={w:w0,h:h0};
   const K=R.kerf,Tm=R.trim,PW=PL.w-2*Tm,PH=PL.h-2*Tm,items=[],out=[];
   list.filter(p=>p.mat===mat&&(!grp||(grp==='facs')===isFront(p))).forEach(p=>{const q=p.tq??p.qty*S.q;for(let i=0;i<q;i++)items.push({n:p.lab??p.n,k:p.key,w:p.Lc,h:p.Wc,fil:p.fil});});
   items.sort((a,b)=>(Math.max(b.w,b.h)-Math.max(a.w,a.h))||(b.w*b.h-a.w*a.h));
@@ -1346,10 +1389,12 @@ function render(){queueMicrotask(()=>{try{updRelBanner();}catch(e){}});
   $('#nestSum').innerHTML=r.nests.map(N=>`<b>${N.lbl} : ${N.plates.length} plaque${N.plates.length>1?'s':''}</b> ${N.PL.w} × ${N.PL.h} pour ${N.count} pièce${N.count>1?'s':''} · rendement ${Math.round(N.rend*100)} %`+(N.out.length?` <span class="st-warn">${N.out.length} pièce(s) trop grande(s) non placée(s)</span>`:'')).join('<br>')
     +`<br>Trait de scie ${fmt(R.kerf)} mm, délignage ${fmt(R.trim)} mm. Les croix grises sont les chutes réutilisables.`;
   $('#nestBox').innerHTML=r.nests.map(N=>N.plates.map((p,i)=>`<div class="plate"><div class="plate-h"><span>${N.lbl} · plaque ${i+1} / ${N.plates.length}</span><span>${N.PL.w} × ${N.PL.h}</span></div>${plateSVG(p)}${nestLegend([p])}</div>`).join('')).join('');
+  try{wzPlCmp(L2,mats);}catch(err){console.error(err);}
   try{$('#achatBox').innerHTML=achatScreen(achat(r));}catch(err){console.error(err);}
   renderSheets();
   if(typeof saveDraft==='function')saveDraft();
   updHeader();
+  try{wzUpdate(L2);}catch(err){console.error(err);}
   if(typeof v3dUpdate==='function')try{v3dUpdate(r);}catch(err){console.error(err);}
 }
 
@@ -1406,6 +1451,156 @@ function renderSheets(){
   const tot=pages.length;
   $('#sheets').innerHTML=pages.map((p,i)=>`<div class="sheet" dir="${p.avis?'ltr':dir}">${p.avis?`<div class="sh-title"><div><b>Votre avis sur la fiche · <span class="ar">رأيكم في ورقة الورشة</span></b><small>${p.sub}</small></div></div>`:title(p.k,p.sub||sub)}${p.body}${cartouche(i+1,tot)}</div>`).join('');
 }
+
+/* ---------- saisie en étapes : placard / dressing (ordre type Shark Cutter) ---------- */
+const WZ={open:'type',built:false};
+const WZ_FMT=['2800x2100','2800x1800','3660x2100','3050x2100'];
+const WZ_ICO={
+ ouvert:'<svg viewBox="0 0 48 48"><rect x="7" y="5" width="34" height="38"/><path d="M24 5v38M10 14h11M27 15h11M27 23h11M27 31h11M13 14l-1 7M18 14l1 7"/></svg>',
+ coul:'<svg viewBox="0 0 48 48"><rect x="7" y="5" width="34" height="38"/><rect x="9" y="7" width="17" height="34"/><rect x="22" y="8" width="17" height="33"/><path d="M15 46h9M21 44l3 2-3 2"/></svg>',
+ battant:'<svg viewBox="0 0 48 48"><rect x="7" y="5" width="34" height="38"/><path d="M24 5v38"/><circle cx="20.5" cy="24" r="1.3"/><circle cx="27.5" cy="24" r="1.3"/></svg>',
+ droit:'<svg viewBox="0 0 48 48"><rect x="6" y="16" width="36" height="16"/><path d="M18 16v16M30 16v16"/></svg>',
+ sansc:'<svg viewBox="0 0 48 48"><rect x="10" y="12" width="28" height="31"/><path d="M6 6h36" stroke-dasharray="3 3"/></svg>',
+ avecc:'<svg viewBox="0 0 48 48"><rect x="10" y="4" width="28" height="9"/><rect x="10" y="14" width="28" height="29"/><path d="M24 4v9"/></svg>',
+ encastre:'<svg viewBox="0 0 48 48"><path d="M6 4v40M42 4v40M4 44h40"/><rect x="9" y="8" width="30" height="34"/></svg>',
+ mur:'<svg viewBox="0 0 48 48"><path d="M6 4v40M4 44h40"/><rect x="9" y="8" width="28" height="34"/></svg>',
+ libre:'<svg viewBox="0 0 48 48"><path d="M4 44h40"/><rect x="10" y="8" width="28" height="34"/></svg>',
+ montage:'<svg viewBox="0 0 48 48"><rect x="8" y="6" width="5" height="36"/><rect x="35" y="6" width="5" height="36"/><rect x="13" y="6" width="22" height="5"/><rect x="13" y="37" width="22" height="5"/></svg>'};
+const wzCard=(k,lab,attr)=>`<button type="button" class="wz-card" ${attr}>${WZ_ICO[k]}<span>${lab}</span></button>`;
+const WZ_STEPS=[
+ ['type','Type de placard','Portes'],['pan','Panneaux (une seule fois)','Panneaux et plaques'],['forme','Forme du dressing'],['modele','Modèle','Compartiments'],['mes','Mesures','Dimensions'],
+ ['corn','Corniche (caisson haut)'],['pose','Pose','Sous le meuble'],['mont','Montage','Étagères'],['dos','Dos']];
+const wzIsPl=()=>S.product==='placard';
+function wizBuild(){if(WZ.built)return;WZ.built=true;
+  const form=$('#form'),rules=form.querySelector('details.rules'),lab=id=>$('#'+id).closest('label');
+  const wz=document.createElement('div');wz.className='wz';wz.id='wiz';
+  wz.innerHTML=WZ_STEPS.map(([k,t,t2])=>`<div class="wz-step" data-ws="${k}"><button type="button" class="wz-h" data-wh="${k}" aria-expanded="false"><span class="wz-n"></span><span class="wz-t"><b class="wz-pl">${t}</b><b class="wz-np">${t2||t}</b><small id="wzs-${k}"></small></span><span class="wz-ch" aria-hidden="true">▼</span></button><div class="wz-b" id="wzb-${k}"></div></div>`).join('')
+    +`<div class="wz-foot"><span>Total pièces : <b id="wzTot">0</b></span><button type="button" class="btn" id="wzDebit">Voir la liste de débit</button></div>`;
+  form.insertBefore(wz,rules);
+  const B=k=>$('#wzb-'+k),nx=k=>`<button type="button" class="btn solid wz-next" data-wnext="${k}">Suivant</button>`;
+  /* 1 · type */
+  B('type').insertAdjacentHTML('beforeend',`<div class="wz-cards wz-pl">${wzCard('ouvert','Ouvert (dressing)','data-wtype="ouvert"')}${wzCard('coul','Portes coulissantes','data-wtype="coul"')}${wzCard('battant','Portes battantes','data-wtype="battant"')}</div>`);
+  const fd=$('#fsDoors');fd.classList.add('wz-main');lab('inDoors').classList.add('wz-np');B('type').appendChild(fd);
+  /* 2 · panneaux */
+  B('pan').insertAdjacentHTML('beforeend',`<div class="grid2" id="wzPanG"></div>
+    <label class="f" style="grid-column:1/-1">Format des plaques (MDF 18)<select id="rPlate"><option value="">2800 × 2100 (habituel)</option><option value="2800x1800">2800 × 1800</option><option value="3660x2100">3660 × 2100</option><option value="3050x2100">3050 × 2100</option></select></label>
+    <div id="plCmp"></div>`);
+  ['rEp','rChant','rDed','rFil'].forEach(id=>$('#wzPanG').appendChild(lab(id)));
+  const ff=[...form.querySelectorAll(':scope > fieldset')].find(f=>f.contains($('#rMatF')));if(ff)B('pan').appendChild(ff);
+  /* 3 · forme */
+  B('forme').insertAdjacentHTML('beforeend',`<div class="wz-cards">${wzCard('droit','Droit','aria-pressed="true" disabled')}</div><p class="hint">En L ou en U : faites le premier côté ici, puis « + Ajouter un autre produit à ce projet » pour chaque retour.</p>`);
+  /* 4 · modèle */
+  B('modele').insertAdjacentHTML('beforeend',`<div class="wz-pl"><div class="wz-cols" id="wzCols"><span class="hint">Colonnes :</span>${[1,2,3,4,5,6].map(n=>`<button type="button" class="chip" data-wcols="${n}">${n}</button>`).join('')}</div><p class="hint" style="margin-top:6px">Choisir un nombre de colonnes remplace l'intérieur par un modèle. Réglez ensuite chaque colonne ci-dessous.</p></div>`);
+  const fc=$('#fsComps');fc.classList.add('wz-main');B('modele').appendChild(fc);
+  /* 5 · mesures */
+  const dimF=[...form.querySelectorAll(':scope > fieldset')].find(f=>f.contains($('#inL')));
+  B('mes').insertAdjacentHTML('beforeend',`<div class="grid2" id="wzMesG"></div>`);
+  ['inL','inH','inP','inQ'].forEach(id=>$('#wzMesG').appendChild(lab(id)));
+  /* 6 · corniche */
+  B('corn').insertAdjacentHTML('beforeend',`<div class="wz-cards two">${wzCard('sansc','Sans corniche','data-wcorn="0"')}${wzCard('avecc','Avec caisson haut','data-wcorn="1"')}</div>
+    <div class="grid2"><label class="f">Hauteur du caisson haut<span class="unit"><input id="wzCornH" type="number" step="10" min="250" value="500"></span></label></div><p class="hint" id="wzCornHint"></p>`);
+  /* 7 · pose */
+  B('pose').insertAdjacentHTML('beforeend',`<select id="inPose" hidden><option value="encastre">encastre</option><option value="mur">mur</option><option value="libre">libre</option></select>
+    <div class="wz-cards wz-pl">${wzCard('encastre','Encastré (entre murs)','data-wpose="encastre"')}${wzCard('mur','Contre un mur','data-wpose="mur"')}${wzCard('libre','Libre','data-wpose="libre"')}</div><p class="hint wz-pl" id="wzPoseHint"></p><div class="grid2" id="wzPoseG"></div>`);
+  ['socWrap','baseWrap','plWrap'].forEach(id=>$('#wzPoseG').appendChild($('#'+id)));$('#wzPoseG').after($('#hHint'));
+  if(dimF)dimF.remove();
+  /* 8 · montage */
+  B('mont').insertAdjacentHTML('beforeend',`<div class="wz-cards wz-pl">${wzCard('montage','Dessus et dessous entre les côtés','aria-pressed="true" disabled')}</div><p class="hint wz-pl">Seul montage calculé pour l'instant. « Sur / sous les côtés » et « colonnes en caissons séparés » ne sont pas encore dans l'application.</p>`);
+  B('mont').appendChild($('#fsEtag'));
+  /* 9 · dos */
+  const fo=$('#fsDos');fo.classList.add('wz-main');B('dos').appendChild(fo);
+  WZ_STEPS.forEach(([k],i)=>{if(i<WZ_STEPS.length-1)B(k).insertAdjacentHTML('beforeend',nx(k));});
+  B('dos').insertAdjacentHTML('beforeend',`<button type="button" class="btn solid wz-next" data-wnext="dos">Voir la liste de débit</button>`);
+  ['forme','corn'].forEach(k=>wz.querySelector(`[data-ws="${k}"]`).classList.add('wz-pl'));
+  rules.open=false;
+  wz.addEventListener('click',wzClick);
+}
+function wzOpen(k){WZ.open=WZ.open===k?null:k;wzUpdate();}
+function wzVis(){return [...document.querySelectorAll('#wiz .wz-step')].filter(s=>!s.hidden&&getComputedStyle(s).display!=='none');}
+function wzToDebit(){const d=$('#debit');if(d)(d.closest('section')||d).scrollIntoView({behavior:'smooth',block:'start'});}
+function wzClick(e){const t=e.target.closest('button');if(!t||t.disabled)return;
+  if(t.dataset.wh){wzOpen(t.dataset.wh);return;}
+  if(t.dataset.wnext){const vs=wzVis().map(s=>s.dataset.ws),i=vs.indexOf(t.dataset.wnext);
+    if(i<0||i>=vs.length-1){WZ.open=null;wzUpdate();wzToDebit();return;}
+    WZ.open=vs[i+1];wzUpdate();const st=document.querySelector(`[data-ws="${WZ.open}"]`);if(st)st.scrollIntoView({behavior:'smooth',block:'nearest'});return;}
+  if(t.id==='wzDebit'){wzToDebit();return;}
+  if(t.dataset.wtype){wzType(t.dataset.wtype);return;}
+  if(t.dataset.wcols){wzCols(+t.dataset.wcols);return;}
+  if(t.dataset.wcorn!=null){t.dataset.wcorn==='1'?wzAddCorn():wzDelCorn();return;}
+  if(t.dataset.wpose){$('#inPose').value=t.dataset.wpose;render();return;}
+  if(t.dataset.wplate!=null){$('#rPlate').value=t.dataset.wplate;render();return;}
+}
+/* portes d'une colonne selon sa largeur */
+function wzDp(i){const c=S.comps[i],e=v('rEp')||18,n=S.comps.length,w=c&&c.w>0?c.w:(v('inL')-2*e-(n-1)*e)/Math.max(1,n);return w>=700?2:1;}
+function wzKind(){const d=$('#inDoors').value;if(d==='coul')return 'coul';return S.comps.every(c=>c.kind==='tir'||!(c.dp>0))?'ouvert':'battant';}
+function wzType(t){
+  if(t==='coul')$('#inDoors').value='coul';
+  else{$('#inDoors').value='battant';S.comps.forEach((c,i)=>{if(c.kind==='tir')return;if(t==='ouvert')c.dp=0;else if(!(c.dp>0))c.dp=wzDp(i);});}
+  renderComps();render();}
+const WZ_COLS={1:['mixte'],2:['pend','etag'],3:['pend','mixte','etag'],4:['pend','etag','mixte','etag'],5:['etag','pend','mixte','pend','etag'],6:['etag','pend','etag','mixte','pend','etag']};
+function wzCols(n){const k=wzKind();
+  S.comps=WZ_COLS[n].map(t=>({type:t,kind:'',n:t==='pend'?0:t==='mixte'?2:4,hp:0,hc:350,dp:0,nt:0}));
+  if(k==='battant')S.comps.forEach((c,i)=>{c.dp=wzDp(i);});
+  renderComps();render();}
+function wzCorn(){if(!KIT)return null;const cur=KIT.mods[KIT.cur];if(!cur)return null;return KIT.mods.find(m=>m.anchor&&m.anchor.side==='up'&&m.anchor.to===cur.id&&m.type==='placard'&&m.corn)||null;}
+function wzAddCorn(){if(wzCorn())return;read();
+  if(!KIT)$('#convKit').click();if(!KIT)return;
+  snapModule();const cur=KIT.mods[KIT.cur],h=Math.max(250,parseFloat($('#wzCornH').value)||500);
+  if(cur.H-h>=1200)cur.H-=h;
+  const comps=cur.comps.map(()=>({type:'etag',kind:'',n:0,hp:0,hc:350,dp:0,nt:0}));
+  const m=mkMod('placard',{L:cur.L,H:h,P:cur.P,base:'aucun',socle:0,plinthe:false,doors:'battant',nc:2,row:cur.row,q:cur.q,fix:cur.fix,comps,corn:true});
+  m.k='placard';m.rep=nextRep(m);m.anchor={side:'up',to:cur.id};
+  const ci=KIT.cur;KIT.mods.splice(ci+1,0,m);
+  const e=R.ep||18,nn=comps.length,cw=(cur.L-2*e-(nn-1)*e)/Math.max(1,nn);comps.forEach((c,i)=>{const w=cur.comps[i]&&cur.comps[i].w>0?cur.comps[i].w:cw;c.dp=w>=700?2:1;if(cur.comps[i]&&cur.comps[i].w>0)c.w=cur.comps[i].w;});
+  loadModule(ci);
+  pjMsg(`Caisson haut ${m.rep} ajouté au-dessus de ${cur.rep} (${fmt(h)} mm, portes battantes). La hauteur du bas devient ${fmt(cur.H)} mm. Cliquez ${m.rep} dans « Produits du projet » pour le régler.`);}
+function wzDelCorn(){const c=wzCorn();if(!c)return;const cur=KIT.mods[KIT.cur];snapModule();
+  KIT.mods.splice(KIT.mods.indexOf(c),1);cur.H+=c.H;loadModule(KIT.mods.indexOf(cur));
+  pjMsg(`Caisson haut ${c.rep} retiré. La hauteur de ${cur.rep} revient à ${fmt(cur.H)} mm.`);}
+/* comparaison des formats de plaque (pièces en MDF 18) */
+function wzPlCmp(L2,mats){const el=$('#plCmp'),el2=$('#plCmp2');if(!el)return;
+  const ms=mats.filter(m=>/^MDF 18/.test(m));if(!ms.length){el.innerHTML=el2.innerHTML='';return;}
+  const curF=R.plate||'2800x2100',grps=R.sepF?['strc','facs']:[null];
+  const rows=WZ_FMT.map(f=>{const pl=f.split('x').map(Number);let n=0,used=0,out=0;
+    grps.forEach(g=>ms.forEach(m=>{const N=nest(L2,m,g,pl);if(!N.count)return;n+=N.plates.length;out+=N.out.length;used+=N.plates.reduce((s,p)=>s+p.parts.reduce((t,q)=>t+q.w*q.h,0),0);}));
+    const area=n*pl[0]*pl[1];return {f,pl,n,out,area,chute:area?1-used/area:0,m2:(area-used)/1e6};});
+  const ok=rows.filter(x=>!x.out),best=(ok.length?ok:rows).slice().sort((a,b)=>a.area-b.area||a.n-b.n)[0];
+  const html=`<table class="plcmp"><thead><tr><th>Format</th><th class="num">Plaques</th><th class="num">Chute</th><th></th></tr></thead><tbody>`
+    +rows.map(x=>`<tr class="${x===best?'best':''}${x.f===curF?' cur':''}"><td><span class="nw">${x.pl[0]} × ${x.pl[1]}</span>${x===best?'<small>le moins de chute</small>':''}</td><td class="num">${x.n}</td><td class="num">${x.out?`<span class="st-warn">${x.out} trop grande${x.out>1?'s':''}</span>`:`${Math.round(x.chute*100)} %<small>${x.m2.toFixed(1).replace('.',',')} m²</small>`}</td><td>${x.f===curF?'<span class="muted">choisi</span>':`<button type="button" class="btn" data-wplate="${x.f==='2800x2100'?'':x.f}">Choisir</button>`}</td></tr>`).join('')
+    +`</tbody></table><p class="hint" style="margin-top:4px">Pièces en MDF 18 de ce projet, mêmes règles de découpe. Le format choisi sert au plan de découpe et à la liste d'achat.</p>`;
+  el.innerHTML=html;el2.innerHTML=`<p class="muted" style="margin:0 0 4px"><b>Quel format de plaque ?</b> Comparaison pour ce projet :</p>`+html;
+  el2.onclick=e=>{const b=e.target.closest('[data-wplate]');if(b){$('#rPlate').value=b.dataset.wplate;render();}};}
+function wzUpdate(L2){const wz=$('#wiz');if(!wz)return;const pl=wzIsPl();wz.classList.toggle('nowiz',!pl);
+  const nt=$('#nestTitle');if(nt){const f=(R.plate||'2800x2100').split('x');nt.textContent=`Plan de découpe sur plaques ${f[0]} × ${f[1]}`;}
+  if(L2)$('#wzTot').textContent=L2.reduce((s,p)=>s+(p.tq??p.qty*S.q),0);
+  const isCorn=!!(KIT&&KIT.mods[KIT.cur]&&KIT.mods[KIT.cur].corn);
+  /* étapes visibles et numéros */
+  let n=0;wz.querySelectorAll('.wz-step').forEach(st=>{const k=st.dataset.ws,b=st.querySelector('.wz-b');
+    const has=[...b.children].some(ch=>!ch.hidden&&!ch.classList.contains('wz-next')&&getComputedStyle(ch).display!=='none');
+    st.hidden=!has||(k==='corn'&&isCorn);if(!has||getComputedStyle(st).display==='none')return;
+    st.querySelector('.wz-n').textContent=++n;const op=!pl||WZ.open===k;st.classList.toggle('open',pl&&WZ.open===k);st.querySelector('.wz-h').setAttribute('aria-expanded',op);});
+  if(!pl)return;
+  const kd=wzKind(),sm=(k,t)=>{const el=$('#wzs-'+k);if(el)el.textContent=t;};
+  wz.querySelectorAll('[data-wtype]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.wtype===kd));
+  sm('type',kd==='coul'?`Portes coulissantes${S.nc>0?' · '+S.nc+' portes':' · nombre auto'}`:kd==='ouvert'?'Ouvert (dressing), sans portes':`Portes battantes${$('#inDoors').value==='relev'?' (relevables)':''}`);
+  const pf=(R.plate||'2800x2100').split('x');sm('pan',`MDF ${fmt(R.ep)} · chant ${String(R.chant).replace('.',',')} mm · plaques ${pf[0]} × ${pf[1]}${R.matF?' · façades '+R.matF:''}`);
+  sm('forme','Droit');
+  const tl={pend:'Penderie',mixte:'Penderie + étagères',mix3:'Penderie + étagères + tiroirs',etag:'Étagères'},cl=c=>c.type==='etag'&&c.kind==='tir'?'Tiroirs':c.type==='etag'&&c.kind==='etir'?'Étagères + tiroirs':tl[c.type]||c.type;
+  sm('modele',`${S.comps.length} colonne${S.comps.length>1?'s':''} : ${S.comps.map(cl).join(' · ')}`);
+  wz.querySelectorAll('[data-wcols]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.wcols===S.comps.length));
+  sm('mes',`${fmt(S.L)} × ${fmt(S.H)} × ${fmt(S.P)} · ×${S.q}`);
+  const co=wzCorn();wz.querySelectorAll('[data-wcorn]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.wcorn==='1')===!!co));
+  $('#wzCornH').closest('.grid2').hidden=!!co;
+  sm('corn',co?`Caisson haut ${co.rep} · ${fmt(co.H)} mm`:'Sans corniche');
+  $('#wzCornHint').textContent=co?`Le caisson haut ${co.rep} est dans « Produits du projet » : cliquez-le pour régler ses portes et ses étagères.`:'Avec caisson haut : la hauteur choisie est retirée de H (étape Mesures), le total reste la hauteur sous plafond.';
+  const po=$('#inPose').value||'encastre';wz.querySelectorAll('[data-wpose]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.wpose===po));
+  $('#wzPoseHint').textContent={encastre:'Entre deux murs : mesurez L au plus juste et retirez le jeu de pose. Prévoyez un fileur si les murs ne sont pas droits.',mur:'Un côté contre le mur, l\'autre côté reste visible.',libre:'Les deux côtés sont visibles.'}[po];
+  const bl={socle:'socle',pieds:'pieds',aucun:'posé au sol'}[S.base]||S.base;
+  sm('pose',`${{encastre:'Encastré (entre murs)',mur:'Contre un mur',libre:'Libre'}[po]} · ${bl}${S.base!=='aucun'?' '+fmt(S.socle)+' mm':''}`);
+  sm('mont',`Entre les côtés · étagères ${S.fix==='tass'?'sur tasseaux':'vissées'}`);
+  sm('dos',`${fmt(R.dosEp)} mm · ${{rainure:'dans une rainure',cloue:'cloué derrière',encastre:'encastré entre les côtés'}[R.dosMode]||R.dosMode}`);
+}
+wizBuild();
 
 /* ---------- events ---------- */
 $('#form').addEventListener('input',e=>{
@@ -1669,6 +1864,7 @@ function snapState(){if(KIT)snapModule();const f={};
 function applyState(st){if(!st||!st.form)throw new Error('format');$('#inReleve').value='';
   setModeUI(st.mode,!!st.kit);
   if(String(st.form.rRail)==='100'&&String(st.form.rCded)==='40'){st.form.rRail='90';st.form.rCded='34';}
+  if(!('rPlate' in st.form))st.form.rPlate='';if(!('inPose' in st.form))st.form.inPose='encastre';
   Object.entries(st.form).forEach(([id,v])=>{const el=document.getElementById(id);if(!el||el.type==='file')return;if(el.type==='checkbox')el.checked=!!v;else el.value=v;});
   if(st.lang){LANG=st.lang;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.lang===LANG));}
   $('#pjName').value=st.name||'';
