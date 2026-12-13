@@ -176,7 +176,7 @@ function cost(p,teinte){
   const fourn=(p.fournitures||[]).reduce((s,f)=>s+num(f.qte)*puOf(f),0);
   const machine=num(p.cnc)*prix.cnc/60, mo=num(p.mo)*prix.mo/60, emb=num(p.emballage);
   const cr=matiere+chant+fourn+machine+mo+emb;
-  const ttc=priceOf(p,teinte), ht=ttc/(1+prix.tva/100);
+  const ht=priceOf(p,teinte), ttc=ht*(1+prix.tva/100); // prix de vente saisis = HT ; TVA ajoutée seulement si facture
   const liv=(p.livraison==null||p.livraison==="")?num(prix.livraison):num(p.livraison), prodLiv=cr+liv, mkEst=num(p.mkEst);
   const mkReel=num(p.mkVentes)>0?num(p.mkBudget)/num(p.mkVentes):null;
   const totEst=prodLiv+mkEst, margeEst=ht-totEst, totReel=mkReel==null?null:prodLiv+mkReel, margeReel=mkReel==null?null:ht-totReel;
@@ -338,9 +338,9 @@ function renderView(){
   const fld=(lab,key,step="any")=>el("label",{},lab,numInput(p[key],x=>{p[key]=num(x);ch()},"",step,lab));
   const tSec=el("section",{class:"block"},el("h2",{},"Temps, emballage et prix de vente"),
     el("div",{class:"fields"},fld("CNC (min)","cnc"),fld("Main-d'œuvre (min)","mo"),fld("Emballage (DH)","emballage"),
-      ...(p.teintes||[]).map(t=>{const k=1+prix.tva/100;const out=el("span",{class:"note",style:"margin:2px 0 0"},"TTC : "+fmt(num(p.prix[t]))+" DH");
-        const ht=num(p.prix[t])?Math.round(num(p.prix[t])/k*100)/100:"";
-        return el("label",{},"Prix de vente HT "+t+" (DH)",numInput(ht,x=>{p.prix[t]=Math.round(num(x)*k*100)/100;out.textContent="TTC : "+fmt(p.prix[t])+" DH";ch()},"","any","Prix de vente HT "+t),out)})));
+      ...(p.teintes||[]).map(t=>{const k=1+prix.tva/100;const out=el("span",{class:"note",style:"margin:2px 0 0"},"TTC si facture : "+fmt(num(p.prix[t])*k)+" DH");
+        const ht=num(p.prix[t])||"";
+        return el("label",{},"Prix de vente HT "+t+" (DH)",numInput(ht,x=>{p.prix[t]=Math.round(num(x)*100)/100;out.textContent="TTC si facture : "+fmt(p.prix[t]*k)+" DH";ch()},"","any","Prix de vente HT "+t),out)})));
   const mSec=el("section",{class:"block"},el("h2",{},"Livraison et marketing",el("span",{class:"hint"},"par unité vendue, en DH")),
     el("div",{class:"fields"},el("label",{},"Livraison (DH)",el("input",{type:"number",step:"any",value:p.livraison??"",placeholder:num(prix.livraison)+" (par défaut)","aria-label":"Livraison",oninput:e=>{if(e.target.value==="")delete p.livraison;else p.livraison=num(e.target.value);ch()}})),fld("Marketing estimé (DH/unité)","mkEst"),
       fld("Budget pub dépensé (DH)","mkBudget"),fld("Unités vendues avec ce budget","mkVentes","1")),
