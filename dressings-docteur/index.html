@@ -64,7 +64,7 @@ body.client .internal{display:none!important}
   <div class="card internal"><h2>Notes atelier (masqu&eacute;es en mode client)</h2><div id="notes"></div></div>
  </div>
 </div>
-<p class="foot">Aper&ccedil;u indicatif : l'organisation int&eacute;rieure (tringles, &eacute;tag&egrave;res, tiroirs) peut &ecirc;tre ajust&eacute;e selon vos souhaits. Dimensions relev&eacute;es sur place.</p>
+<p class="foot">Aper&ccedil;u indicatif : l'organisation int&eacute;rieure (tringles, &eacute;tag&egrave;res, tiroirs) peut &ecirc;tre ajust&eacute;e selon vos souhaits. Dimensions relev&eacute;es sur place. Emplacement des portes et fen&ecirc;tres indicatif.</p>
 </div>
 <script>/**
  * @license
@@ -1124,17 +1124,21 @@ body.client .internal{display:none!important}
 const T=1.8, PLH=8;
 const SPACES={
  ch1:{name:'Chambre 1',H:298,layout:'face',aisle:110,
-  runs:[{len:245,dep:46,style:'B',side:'R'},{len:154,dep:50,style:'A',side:'L'}],
-  notes:['Mesures du carnet : 154 (prof. 50) et 245 (prof. 46), hauteur 298.','Passage entre les deux placards : NON RELEVE, 110 cm suppose (curseur).','Style droite = modele 1 (tringles, niches, LED) ; gauche = modele 2 (tiroirs, tringles).']},
+  runs:[{len:245,dep:46,style:'B',side:'R',end:'mid'},{len:154,dep:50,style:'A',side:'L',end:'near'}],
+  open:[{w:'near',t:'door',label:'Entr\u00e9e'},{w:'far',t:'window'},{w:'L',t:'door'}],
+  notes:['Mesures du carnet : 154 (prof. 50) et 245 (prof. 46), hauteur 298.','Piece lue sur le croquis : entree entre les 2 placards, fenetre en face, 2e porte dans le mur gauche apres le placard de 154.','Passage entre les deux placards : NON RELEVE, 110 cm suppose (curseur). Largeur des portes/fenetre indicative.','Style droite = modele 1 (tringles, niches, LED) ; gauche = modele 2 (tiroirs, tringles).']},
  ch2:{name:'Chambre 2',H:300,layout:'face',aisle:110,
-  runs:[{len:178,dep:52,style:'B',side:'R'},{len:90,dep:54,style:'A',side:'L'}],
-  notes:['Carnet : mur de 178 (prof. 52) et retour de 90 (prof. 54), hauteur 300.','Je lis 178 + 90 en face a face ; a confirmer si le 90 est plutot un retour en L.','Passage non releve : 110 cm suppose.']},
+  runs:[{len:178,dep:52,style:'B',side:'L',end:'mid'},{len:90,dep:54,style:'A',side:'R',end:'near'}],
+  open:[{w:'near',t:'door',label:'Entr\u00e9e'},{w:'far',t:'window'},{w:'R',t:'door'}],
+  notes:['Carnet : mur de 178 (prof. 52) et retour de 90 (prof. 54), hauteur 300.','Piece lue sur le croquis : porte d\u2019entree a une extremite entre les 2 placards, fenetre a l\u2019autre bout, 2e porte dans le mur a cote du placard de 90.','Je lis 178 + 90 en face a face ; a confirmer. Passage non releve : 110 cm suppose. Portes/fenetre indicatives.']},
  master:{name:'Chambre master',H:278,layout:'face',aisle:151,draft:true,
-  runs:[{len:305,dep:60,style:'B',side:'R'},{len:254,dep:60,style:'A',side:'L'}],
+  runs:[{len:305,dep:60,style:'B',side:'R',end:'mid'},{len:254,dep:60,style:'A',side:'L',end:'near'}],
+  open:[{w:'near',t:'door',label:'Entr\u00e9e'}],
   notes:['BROUILLON : carnet = 254 / 305 / 271 / hauteur 278 + decrochements 62, 50, 22, 104, 92, 80, 80 non places.','Hypothese : 2 placards face a face (305 et 254), profondeur 60 supposee, piece large de 271 (passage 151).','Les decrochements (colonne 62x50, retours de 80...) seront ajoutes apres confirmation.']},
- sous:{name:'Sous-sol',H:210,layout:'L',dep:47,back:203,side:140,sideIncl:true,
+ sous:{name:'Sous-sol',H:210,layout:'L',dep:47,back:203,side:140,sideIncl:true,roomLen:240,
   runs:[{len:203,dep:47,style:'B'},{len:140,dep:47,style:'A'}],
-  notes:['Carnet : L de 203 (fond) et 140 (cote), profondeur 47, hauteur 210.','Le 140 est suppose mesure mur entier (angle compris) : case a decocher sinon.']}
+  open:[{wall:'zp',t:'door',a:8,b:72,label:'Entr\u00e9e'},{wall:'xn',t:'door',a:'z1-65',b:'z1-8'}],
+  notes:['Carnet : piece 203 x 240, placards en L : 203 (fond) et 140 (cote), profondeur 47, hauteur 210.','Le 140 est suppose mesure mur entier (angle compris) : case a decocher sinon.','Les 2 portes sont dans le coin oppose aux placards (croquis, fleches) : emplacement et largeur a confirmer. Le 140 s\u2019arrete avant le mur du fond (piece 240).']}
 };
 let cur='ch1', ledOn=true, clothOn=true, view='entree';
 
@@ -1142,7 +1146,7 @@ function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.im
 
 /* ---------- materials ---------- */
 const mk=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const MAT={wood:mk(0xdcc09a),back:mk(0xf1e8d8),plinth:mk(0x3a2a1e),front:mk(0xf3ecde,.6),handle:mk(0x2a2a2a,.4,.5),wall:new THREE.MeshStandardMaterial({color:0xf6f3ee,roughness:.95,transparent:true,opacity:.16,depthWrite:false}),rod:mk(0x9aa0a6,.35,.8),
+const MAT={wood:mk(0xdcc09a),back:mk(0xf1e8d8),plinth:mk(0x3a2a1e),front:mk(0xf3ecde,.6),handle:mk(0x2a2a2a,.4,.5),wall:new THREE.MeshStandardMaterial({color:0xf6f3ee,roughness:.95,transparent:true,opacity:.16,depthWrite:false}),rod:mk(0x9aa0a6,.35,.8),wall2:new THREE.MeshStandardMaterial({color:0xf3efe8,roughness:.95,transparent:true,opacity:.96}),glass:new THREE.MeshStandardMaterial({color:0xbfe3f2,roughness:.1,transparent:true,opacity:.35,depthWrite:false}),
  led:new THREE.MeshStandardMaterial({color:0xfff0c8,emissive:0xffd890,emissiveIntensity:2,roughness:.5})};
 const CLOTH=['#e8e2d6','#bfae94','#2f3b52','#8a8f98','#c9b29a','#f1ede4','#6b5b4a','#a8b5a2','#d9c7b0','#4a5568'];
 const FOLD=['#efe9dd','#d8c9b3','#9fb0c4','#c7b8a4','#f4f0e8','#b8a58d','#8b9a8f'];
@@ -1288,7 +1292,7 @@ const sun=new THREE.DirectionalLight(0xffffff,.45);sun.position.set(200,500,300)
 const warm=[];
 for(let i=0;i<3;i++){const p=new THREE.PointLight(0xffe2b0,.0,420,1.4);scene.add(p);warm.push(p)}
 let world=new THREE.Group();scene.add(world);
-let bbox=null, ledMeshes=[], rects=[], runGroups={};
+let bbox=null, ledMeshes=[], rects=[], runGroups={}, walls=[], room=null;
 
 function resize(){const w=box.clientWidth,h=box.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);
@@ -1296,15 +1300,93 @@ addEventListener('resize',resize);
 function clear(){
  scene.remove(world);
  world.traverse(o=>{if(o.geometry)o.geometry.dispose()});
- world=new THREE.Group();scene.add(world);ledMeshes=[];rects=[];runGroups={};
+ world=new THREE.Group();scene.add(world);ledMeshes=[];rects=[];runGroups={};walls=[];
 }
 
-function wallBox(x,z,w,d,H){const m=new THREE.Mesh(new THREE.BoxGeometry(w,H,d),MAT.wall);m.position.set(x+w/2,H/2,z+d/2);world.add(m)}
+const WT=8;
+function makeRoom(S){
+ const H=S.H,op=[];let x0,x1,z0,z1;
+ if(S.layout==='face'){
+  const a=S.aisle,Len=Math.max(...S.runs.map(r=>r.len));
+  const dL=S.runs.find(r=>r.side==='L').dep,dR=S.runs.find(r=>r.side==='R').dep;
+  x0=-(a/2+dL);x1=a/2+dR;z0=-Len/2;z1=Len/2;
+  S.runs.forEach(r=>{r.zc=r.end==='near'?z1-r.len/2:r.end==='far'?z0+r.len/2:0});
+  (S.open||[]).forEach(o=>{
+   if(o.w==='near'||o.w==='far'){
+    const w=o.t==='window'?Math.min(a-10,110):Math.min(a,100);
+    op.push({wall:o.w==='near'?'zp':'zn',t:o.t,a:-w/2,b:w/2,label:o.label});
+   }else{
+    const r=S.runs.find(q=>q.side===o.w),lo=r.zc-r.len/2,hi=r.zc+r.len/2;
+    const seg=(lo-z0)>(z1-hi)?[z0+8,lo-2]:[hi+2,z1-8];
+    op.push({wall:o.w==='L'?'xn':'xp',t:o.t,a:seg[0],b:seg[1],label:o.label});
+   }
+  });
+ }else{
+  const sideLen=S.sideIncl?S.side-S.dep:S.side;
+  x0=0;x1=S.back;z0=0;z1=Math.max(S.dep+sideLen,S.roomLen||0);
+  const ev=v=>typeof v==='string'?z1-(+v.split('-')[1]):v;
+  (S.open||[]).forEach(o=>op.push({wall:o.wall,t:o.t,a:ev(o.a),b:ev(o.b),label:o.label}));
+  op.forEach(o=>{if(o.a>o.b){const t=o.a;o.a=o.b;o.b=t}});
+ }
+ return {x0,x1,z0,z1,H,op};
+}
+function wallInfo(R,wall){
+ const horiz=wall==='zp'||wall==='zn';
+ const lo=horiz?R.x0-WT:R.z0,hi=horiz?R.x1+WT:R.z1;
+ const ops=R.op.filter(o=>o.wall===wall).sort((p,q)=>p.a-q.a);
+ const solids=[];let c=lo;ops.forEach(o=>{if(o.a>c)solids.push([c,o.a]);c=o.b});if(hi>c)solids.push([c,hi]);
+ return {horiz,lo,hi,ops,solids};
+}
+function segBox(R,wall,u0,u1,y0,y1,mat,th){
+ th=th||WT;const len=u1-u0,h=y1-y0;let m;
+ const off=th===WT?WT/2:0;
+ if(wall==='zp'||wall==='zn'){m=new THREE.Mesh(new THREE.BoxGeometry(len,h,th),mat);m.position.set((u0+u1)/2,(y0+y1)/2,wall==='zp'?R.z1+(th===WT?WT/2:WT/2):R.z0-WT/2)}
+ else{m=new THREE.Mesh(new THREE.BoxGeometry(th,h,len),mat);m.position.set(wall==='xp'?R.x1+WT/2:R.x0-WT/2,(y0+y1)/2,(u0+u1)/2)}
+ world.add(m);return m;
+}
+function label3d(txt,x,y,z){
+ const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
+ g.fillStyle='rgba(46,90,142,.92)';g.fillRect(0,0,256,64);g.fillStyle='#fff';g.font='bold 30px system-ui,Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,128,34);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));
+ s.scale.set(44,11,1);s.position.set(x,y,z);s.renderOrder=10;world.add(s);
+}
+function buildRoom(R){
+ const H=R.H,DH=Math.min(205,H-8);
+ const N={zp:[0,0,1],zn:[0,0,-1],xn:[-1,0,0],xp:[1,0,0]};
+ ['zp','zn','xn','xp'].forEach(w=>{
+  const mat=MAT.wall2.clone();
+  const pl=w==='zp'?R.z1:w==='zn'?R.z0:w==='xn'?R.x0:R.x1;
+  walls.push({mat,n:N[w],pl});
+  const I=wallInfo(R,w),n=N[w];
+  I.solids.forEach(([u0,u1])=>{if(u1-u0>.1)segBox(R,w,u0,u1,0,H,mat)});
+  I.ops.forEach(o=>{
+   const win=o.t==='window',top=win?DH:DH,sill=win?90:0;
+   if(sill>0)segBox(R,w,o.a,o.b,0,sill,mat);
+   if(H-top>.5)segBox(R,w,o.a,o.b,top,H,mat);
+   const mid=(o.a+o.b)/2,inw=-12;
+   const px=I.horiz?mid:pl+n[0]*inw*-1*-1, pz=I.horiz?pl+n[2]*inw*-1*-1:mid;
+   const lx=I.horiz?mid:pl-n[0]*12, lz=I.horiz?pl-n[2]*12:mid;
+   if(win){
+    const g=new THREE.Mesh(new THREE.BoxGeometry(I.horiz?o.b-o.a:1,top-sill,I.horiz?1:o.b-o.a),MAT.glass);
+    g.position.set(I.horiz?mid:pl+n[0]*WT/2,(sill+top)/2,I.horiz?pl+n[2]*WT/2:mid);world.add(g);
+   }
+   label3d(o.label||(win?'Fen\u00eatre':'Porte'),lx,win?(sill+top)/2:top-18,lz);
+  });
+ });
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(R.x1-R.x0+2*WT,R.z1-R.z0+2*WT),new THREE.MeshStandardMaterial({map:PARQ,color:0xb8aa96,roughness:.7}));
+ PARQ.repeat.set((R.x1-R.x0+2*WT)/120,(R.z1-R.z0+2*WT)/120);
+ fl.rotation.x=-Math.PI/2;fl.position.set((R.x0+R.x1)/2,0,(R.z0+R.z1)/2);world.add(fl);
+}
+function updWalls(){
+ if(!room)return;
+ walls.forEach(w=>{const c=w.n[0]?camera.position.x:camera.position.z;const out=(c-w.pl)*(w.n[0]||w.n[2])>0;const o=out?.06:.96;if(w.mat.opacity!==o){w.mat.opacity=o;w.mat.depthWrite=!out}});
+}
 
 function build(){
  clear();
  document.querySelectorAll('#views button.side').forEach(b=>{const L=SPACES[cur].layout==='L';b.textContent=b.dataset.v==='gauche'?(L?'Placard fond':'Placard gauche'):(L?'Placard c\u00f4t\u00e9':'Placard droite')});
  const S=SPACES[cur];const H=S.H;
+ room=makeRoom(S);
  let minX,maxX,minZ,maxZ;
  if(S.layout==='face'){
   const a=S.aisle;
@@ -1312,34 +1394,27 @@ function build(){
    const g=makeRun(r.len,r.dep,H,r.style,11+i*7+cur.length);
    if(r.side==='L'){
     const x=-(a/2+r.dep);
-    g.rotation.y=Math.PI/2;g.position.set(x,0,r.len/2);
-    wallBox(x-8,-r.len/2,8,r.len,H);
-    rects.push({x0:x,x1:x+r.dep,z0:-r.len/2,z1:r.len/2,len:r.len,dep:r.dep,side:'L'});
+    g.rotation.y=Math.PI/2;g.position.set(x,0,r.zc+r.len/2);
+    rects.push({x0:x,x1:x+r.dep,z0:r.zc-r.len/2,z1:r.zc+r.len/2,len:r.len,dep:r.dep,side:'L'});
    }else{
     const x=a/2+r.dep;
-    g.rotation.y=-Math.PI/2;g.position.set(x,0,-r.len/2);
-    wallBox(x,-r.len/2,8,r.len,H);
-    rects.push({x0:x-r.dep,x1:x,z0:-r.len/2,z1:r.len/2,len:r.len,dep:r.dep,side:'R'});
+    g.rotation.y=-Math.PI/2;g.position.set(x,0,r.zc-r.len/2);
+    rects.push({x0:x-r.dep,x1:x,z0:r.zc-r.len/2,z1:r.zc+r.len/2,len:r.len,dep:r.dep,side:'R'});
    }
    world.add(g);runGroups[r.side]=g;g.userData.leds.forEach(m=>ledMeshes.push(m));
   });
-  minX=Math.min(...rects.map(r=>r.x0))-10;maxX=Math.max(...rects.map(r=>r.x1))+10;
-  minZ=Math.min(...rects.map(r=>r.z0))-10;maxZ=Math.max(...rects.map(r=>r.z1))+10;
+  minX=room.x0-WT;maxX=room.x1+WT;minZ=room.z0-WT;maxZ=room.z1+WT;
  }else{
   const dep=S.dep, back=S.back, sideLen=S.sideIncl?S.side-dep:S.side;
   const g1=makeRun(back,dep,H,'B',31);g1.position.set(0,0,0);world.add(g1);
   const g2=makeRun(sideLen,dep,H,'A',37);g2.rotation.y=-Math.PI/2;g2.position.set(back,0,dep);world.add(g2);
   runGroups.B=g1;runGroups.S=g2;
   [g1,g2].forEach(g=>g.userData.leds.forEach(m=>ledMeshes.push(m)));
-  wallBox(-8,-8,back+16,8,H);wallBox(back,-8,8,dep+sideLen+8,H);
   rects.push({x0:0,x1:back,z0:0,z1:dep,len:back,dep:dep,side:'B'});
   rects.push({x0:back-dep,x1:back,z0:dep,z1:dep+sideLen,len:S.side,dep:dep,side:'S',real:sideLen});
-  minX=-10;maxX=back+10;minZ=-10;maxZ=dep+sideLen+10;
+  minX=room.x0-WT;maxX=room.x1+WT;minZ=room.z0-WT;maxZ=room.z1+WT;
  }
- const fw=maxX-minX+120, fd=maxZ-minZ+120;
- PARQ.repeat.set(fw/120,fd/120);
- const fm=new THREE.Mesh(new THREE.PlaneGeometry(fw,fd),new THREE.MeshStandardMaterial({map:PARQ,color:0xb8aa96,roughness:.7}));
- fm.rotation.x=-Math.PI/2;fm.position.set((minX+maxX)/2,0,(minZ+maxZ)/2);world.add(fm);
+ buildRoom(room);
  bbox={minX,maxX,minZ,maxZ,H,cx:(minX+maxX)/2,cz:(minZ+maxZ)/2};
  warm.forEach((p,i)=>{p.position.set(bbox.cx,H-8,minZ+(maxZ-minZ)*(i+.5)/3)});
  applyToggles();setView(view,true);resize();
@@ -1372,8 +1447,8 @@ function setView(v,quiet){
  }
  else if(v==='diag'){p=SPACES[cur].layout==='L'?new THREE.Vector3(B.minX-ext*.25,B.H*1.1+ext*.2,B.maxZ+ext*1.05):new THREE.Vector3(B.cx+ext*.35,B.H*1.0+ext*.25,B.maxZ+ext*1.2)}
  else{
-  if(SPACES[cur].layout==='L'){p=new THREE.Vector3(B.minX+(B.maxX-B.minX)*.3,B.H*.7,B.maxZ+ext*1.5)}
-  else p=new THREE.Vector3(B.cx,B.H*.7,B.maxZ+ext*1.45);
+  if(SPACES[cur].layout==='L'){p=new THREE.Vector3(room.x0-30,165,room.z1+140);t.set(room.x1-70,100,room.z0+60)}
+  else{p=new THREE.Vector3(B.cx,170,room.z1+150);t.set(B.cx,115,room.z0)}
  }
  const hide=SPACES[cur].layout==='face'?{gauche:'R',droite:'L'}[v]:null;
  Object.keys(runGroups).forEach(k=>runGroups[k].visible=(k!==hide));
@@ -1397,12 +1472,41 @@ function info(){
  const c=document.getElementById('incl');if(c)c.onchange=()=>{S.sideIncl=c.checked;build()};
 }
 
+function roomSvg(fs){
+ const R=room;
+ let s=`<rect x="${R.x0}" y="${R.z0}" width="${R.x1-R.x0}" height="${R.z1-R.z0}" fill="#f3efe6"/>`;
+ const rect=(w,u0,u1,fill)=>{
+  if(w==='zp'||w==='zn')return `<rect x="${u0}" y="${w==='zp'?R.z1:R.z0-WT}" width="${u1-u0}" height="${WT}" fill="${fill}"/>`;
+  return `<rect x="${w==='xp'?R.x1:R.x0-WT}" y="${u0}" width="${WT}" height="${u1-u0}" fill="${fill}"/>`;
+ };
+ const IN={zp:[0,-1],zn:[0,1],xn:[1,0],xp:[-1,0]};
+ ['zp','zn','xn','xp'].forEach(w=>{
+  const I=wallInfo(R,w);
+  I.solids.forEach(([u0,u1])=>{s+=rect(w,u0,u1,'#8a857c')});
+  const pl=w==='zp'?R.z1:w==='zn'?R.z0:w==='xn'?R.x0:R.x1, iv=IN[w];
+  I.ops.forEach(o=>{
+   const wd=o.b-o.a,mid=(o.a+o.b)/2;
+   const pt=u=>I.horiz?[u,pl]:[pl,u], al=I.horiz?[1,0]:[0,1];
+   if(o.t==='window'){s+=rect(w,o.a,o.b,'#bfe3f2');}
+   else{
+    const Hh=pt(o.a),E=[Hh[0]+iv[0]*wd,Hh[1]+iv[1]*wd],C=[Hh[0]+al[0]*wd,Hh[1]+al[1]*wd];
+    const cr=(E[0]-Hh[0])*(C[1]-Hh[1])-(E[1]-Hh[1])*(C[0]-Hh[0]);
+    s+=`<path d="M${E[0]} ${E[1]} L${Hh[0]} ${Hh[1]} L${C[0]} ${C[1]}" fill="none" stroke="#2E5A8E" stroke-width="${fs/12}" stroke-dasharray="${fs/3} ${fs/4}"/>`;
+    s+=`<path d="M${E[0]} ${E[1]} A${wd} ${wd} 0 0 ${cr>0?1:0} ${C[0]} ${C[1]}" fill="none" stroke="#2E5A8E" stroke-width="${fs/10}"/>`;
+   }
+   const pm=pt(mid),lx=pm[0]+iv[0]*fs*1.4,lz=pm[1]+iv[1]*fs*1.4;
+   s+=`<text x="${lx}" y="${lz+fs*.3}" text-anchor="middle" style="fill:#2E5A8E;font-weight:600;font-size:${fs*.8}px">${o.label||(o.t==='window'?'Fen\u00eatre':'Porte')}</text>`;
+  });
+ });
+ return s;
+}
 function planSvg(){
  const S=SPACES[cur];const B=bbox;
  const m=45, x0=B.minX-m, z0=B.minZ-m, w=B.maxX-B.minX+2*m, h=B.maxZ-B.minZ+2*m;
  const fs=Math.max(w,h)/38;
  let s=`<svg viewBox="${x0} ${z0} ${w} ${h}" xmlns="http://www.w3.org/2000/svg" style="font-size:${fs}px">`;
  s+=`<style>text{font:${fs}px system-ui,Arial;fill:#222}.d{stroke:#2E5A8E;stroke-width:${fs/9};fill:none}</style>`;
+ s+=roomSvg(fs);
  rects.forEach(r=>{
   s+=`<rect x="${r.x0}" y="${r.z0}" width="${r.x1-r.x0}" height="${r.z1-r.z0}" fill="#dcc09a" stroke="#333" stroke-width="${fs/8}"/>`;
  });
@@ -1437,10 +1541,10 @@ document.getElementById('led').onchange=e=>{ledOn=e.target.checked;applyToggles(
 document.getElementById('cloth').onchange=e=>{clothOn=e.target.checked;applyToggles()};
 document.getElementById('mode').onclick=e=>{document.body.classList.toggle('client');e.target.textContent=document.body.classList.contains('client')?'Mode atelier':'Mode client'};
 document.getElementById('shot').onclick=()=>{
- renderer.render(scene,camera);
+ updWalls();renderer.render(scene,camera);
  const a=document.createElement('a');a.download='dressing_'+cur+'.png';a.href=renderer.domElement.toDataURL('image/png');a.click();
 };
-(function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera)})();
+(function loop(){requestAnimationFrame(loop);controls.update();updWalls();renderer.render(scene,camera)})();
 if(location.hash){const [a,b]=location.hash.slice(1).split(',');if(SPACES[a]){cur=a;[...tabs.children].forEach((c,i)=>c.classList.toggle('on',Object.keys(SPACES)[i]===a))}if(b)view=b}
 build();
 
