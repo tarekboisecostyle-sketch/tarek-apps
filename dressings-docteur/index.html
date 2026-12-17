@@ -1134,8 +1134,9 @@ const SPACES={
  master:{name:'Chambre master',H:278,layout:'face',aisle:151,roomLen:409,
   runs:[{len:305,dep:60,style:'B',side:'L',end:'far'},{len:254,dep:60,style:'A',side:'R',end:'far'}],
   blocks:[{wall:'L',from:305,w:22},{wall:'R',from:254,len:62,w:50}],
+  ext:[{side:'L',from:305,len:104,dep:38,inset:22,style:'B'},{side:'R',from:254,len:62,dep:10,filler:true},{side:'R',from:316,len:93,dep:60,style:'A'}],
   open:[{w:'near',t:'door',fa:102,fb:80,label:'Entr\u00e9e'}],
-  notes:['Carnet : piece large de 271 (mur a mur), longueur 409 ; placards droits : 305 (gauche) et 254 (droite), hauteur 278, profondeur 60 SUPPOSEE.','Les placards restent droits et continus, rien n\u2019est place dans les decrochements : a gauche un retrait de 22 apres les 305 (puis mur de 104) ; a droite un pilier de 62 x 50 apres les 254 (puis mur de 92).','Fond de piece : 2 retours de 80 de chaque cote, porte d\u2019entree d\u2019environ 89 cm au milieu (deduit des cotes). Position de la porte a confirmer.']},
+  notes:['Carnet : piece large de 271 (mur a mur), longueur 409 ; placards 305 (gauche) et 254 (droite), hauteur 278, profondeur 60 SUPPOSEE.','Facade DROITE sur toute la longueur : les placards continuent dans les decrochements. Gauche : apres les 305, retrait de 22 -> suite de 104 de prof. 38. Droite : pilier 62 x 50 -> habillage plein de 10 cm de prof. devant le pilier, puis suite de 93 de prof. 60.','Fond de piece : 2 retours de 80 de chaque cote, porte d\u2019entree d\u2019environ 89 cm au milieu (deduit des cotes). Position de la porte a confirmer.']},
  sous:{name:'Sous-sol',H:210,layout:'L',dep:47,back:203,side:140,sideIncl:true,roomLen:240,
   runs:[{len:203,dep:47,style:'B'},{len:140,dep:47,style:'A'}],
   open:[{wall:'zp',t:'door',a:8,b:72,label:'Entr\u00e9e'},{wall:'xn',t:'door',a:'z1-65',b:'z1-8'}],
@@ -1411,6 +1412,23 @@ function build(){
    }
    world.add(g);runGroups[r.side]=g;g.userData.leds.forEach(m=>ledMeshes.push(m));
   });
+  (S.ext||[]).forEach((e,i)=>{
+   const zlo=room.z0+e.from,zhi=Math.min(room.z1,zlo+e.len);const len=zhi-zlo,inset=e.inset||0;
+   let g;
+   if(e.filler){
+    g=new THREE.Group();
+    const xa=e.side==='L'?room.x0+inset:room.x1-inset-e.dep;
+    const m=new THREE.Mesh(new THREE.BoxGeometry(e.dep,H,len),MAT.wood);m.position.set(xa+e.dep/2,H/2,(zlo+zhi)/2);g.add(m);
+    g.userData.leds=[];
+   }else{
+    g=makeRun(len,e.dep,H,e.style,53+i*5);
+    if(e.side==='L'){g.rotation.y=Math.PI/2;g.position.set(room.x0+inset,0,zhi)}
+    else{g.rotation.y=-Math.PI/2;g.position.set(room.x1-inset,0,zlo)}
+   }
+   const xf=e.side==='L'?room.x0+inset:room.x1-inset-e.dep;
+   rects.push({x0:xf,x1:xf+e.dep,z0:zlo,z1:zhi,len:len,dep:e.dep,side:e.side,ext:true});
+   world.add(g);runGroups[e.side+(i+1)]=g;g.userData.leds.forEach(m=>ledMeshes.push(m));
+  });
   minX=room.x0-WT;maxX=room.x1+WT;minZ=room.z0-WT;maxZ=room.z1+WT;
  }else{
   const dep=S.dep, back=S.back, sideLen=S.sideIncl?S.side-dep:S.side;
@@ -1459,7 +1477,7 @@ function setView(v,quiet){
   else{p=new THREE.Vector3(B.cx,170,room.z1+150);t.set(B.cx,115,room.z0)}
  }
  const hide=SPACES[cur].layout==='face'?{gauche:'R',droite:'L'}[v]:null;
- Object.keys(runGroups).forEach(k=>runGroups[k].visible=(k!==hide));
+ Object.keys(runGroups).forEach(k=>runGroups[k].visible=(k.charAt(0)!==hide));
  camera.position.copy(p);controls.target.copy(t);controls.update();
 }
 
@@ -1470,6 +1488,7 @@ function info(){
  document.getElementById('ttl').textContent=S.name+(S.draft?' (brouillon)':'');
  let rows='',surf=0;
  const lst=S.layout==='L'?[{n:'Placard fond',len:S.back,dep:S.dep},{n:'Placard côté',len:S.side,dep:S.dep}]:S.runs.map((r,i)=>({n:r.side==='L'?'Placard gauche':'Placard droite',len:r.len,dep:r.dep}));
+ (S.ext||[]).forEach(e=>lst.push({n:(e.side==='L'?'Gauche':'Droite')+(e.filler?' (habillage pilier)':' (suite)'),len:e.len,dep:e.dep}));
  lst.forEach(r=>{rows+=`<tr><td>${r.n}</td><td>${f(r.len)} cm</td><td>${f(r.dep)} cm</td><td>${f(S.H)} cm</td></tr>`;surf+=r.len*S.H/10000});
  document.getElementById('info').innerHTML=`<table><tr><th></th><th>Longueur</th><th>Prof.</th><th>Haut.</th></tr>${rows}</table><p class="internal" style="margin:8px 0 0;color:#6b6760">Surface façade : ${f(surf)} m²</p>`;
  document.getElementById('notes').innerHTML='<ul>'+S.notes.map(n=>`<li>${n}</li>`).join('')+'</ul>';
