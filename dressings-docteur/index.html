@@ -1131,10 +1131,11 @@ const SPACES={
   runs:[{len:178,dep:52,style:'B',side:'L',end:'mid'},{len:90,dep:54,style:'A',side:'R',end:'near'}],
   open:[{w:'near',t:'door',label:'Entr\u00e9e'},{w:'far',t:'window'},{w:'R',t:'door'}],
   notes:['Carnet : mur de 178 (prof. 52) et retour de 90 (prof. 54), hauteur 300.','Piece lue sur le croquis : porte d\u2019entree a une extremite entre les 2 placards, fenetre a l\u2019autre bout, 2e porte dans le mur a cote du placard de 90.','Je lis 178 + 90 en face a face ; a confirmer. Passage non releve : 110 cm suppose. Portes/fenetre indicatives.']},
- master:{name:'Chambre master',H:278,layout:'face',aisle:151,draft:true,
-  runs:[{len:305,dep:60,style:'B',side:'R',end:'mid'},{len:254,dep:60,style:'A',side:'L',end:'near'}],
-  open:[{w:'near',t:'door',label:'Entr\u00e9e'}],
-  notes:['BROUILLON : carnet = 254 / 305 / 271 / hauteur 278 + decrochements 62, 50, 22, 104, 92, 80, 80 non places.','Hypothese : 2 placards face a face (305 et 254), profondeur 60 supposee, piece large de 271 (passage 151).','Les decrochements (colonne 62x50, retours de 80...) seront ajoutes apres confirmation.']},
+ master:{name:'Chambre master',H:278,layout:'face',aisle:151,roomLen:409,
+  runs:[{len:305,dep:60,style:'B',side:'L',end:'far'},{len:254,dep:60,style:'A',side:'R',end:'far'}],
+  blocks:[{wall:'L',from:305,w:22},{wall:'R',from:254,len:62,w:50}],
+  open:[{w:'near',t:'door',fa:102,fb:80,label:'Entr\u00e9e'}],
+  notes:['Carnet : piece large de 271 (mur a mur), longueur 409 ; placards droits : 305 (gauche) et 254 (droite), hauteur 278, profondeur 60 SUPPOSEE.','Les placards restent droits et continus, rien n\u2019est place dans les decrochements : a gauche un retrait de 22 apres les 305 (puis mur de 104) ; a droite un pilier de 62 x 50 apres les 254 (puis mur de 92).','Fond de piece : 2 retours de 80 de chaque cote, porte d\u2019entree d\u2019environ 89 cm au milieu (deduit des cotes). Position de la porte a confirmer.']},
  sous:{name:'Sous-sol',H:210,layout:'L',dep:47,back:203,side:140,sideIncl:true,roomLen:240,
   runs:[{len:203,dep:47,style:'B'},{len:140,dep:47,style:'A'}],
   open:[{wall:'zp',t:'door',a:8,b:72,label:'Entr\u00e9e'},{wall:'xn',t:'door',a:'z1-65',b:'z1-8'}],
@@ -1307,14 +1308,15 @@ const WT=8;
 function makeRoom(S){
  const H=S.H,op=[];let x0,x1,z0,z1;
  if(S.layout==='face'){
-  const a=S.aisle,Len=Math.max(...S.runs.map(r=>r.len));
+  const a=S.aisle,Len=S.roomLen||Math.max(...S.runs.map(r=>r.len));
   const dL=S.runs.find(r=>r.side==='L').dep,dR=S.runs.find(r=>r.side==='R').dep;
   x0=-(a/2+dL);x1=a/2+dR;z0=-Len/2;z1=Len/2;
   S.runs.forEach(r=>{r.zc=r.end==='near'?z1-r.len/2:r.end==='far'?z0+r.len/2:0});
   (S.open||[]).forEach(o=>{
    if(o.w==='near'||o.w==='far'){
     const w=o.t==='window'?Math.min(a-10,110):Math.min(a,100);
-    op.push({wall:o.w==='near'?'zp':'zn',t:o.t,a:-w/2,b:w/2,label:o.label});
+    if(o.fa!=null)op.push({wall:o.w==='near'?'zp':'zn',t:o.t,a:x0+o.fa,b:x1-o.fb,label:o.label});
+    else op.push({wall:o.w==='near'?'zp':'zn',t:o.t,a:-w/2,b:w/2,label:o.label});
    }else{
     const r=S.runs.find(q=>q.side===o.w),lo=r.zc-r.len/2,hi=r.zc+r.len/2;
     const seg=(lo-z0)>(z1-hi)?[z0+8,lo-2]:[hi+2,z1-8];
@@ -1328,7 +1330,12 @@ function makeRoom(S){
   (S.open||[]).forEach(o=>op.push({wall:o.wall,t:o.t,a:ev(o.a),b:ev(o.b),label:o.label}));
   op.forEach(o=>{if(o.a>o.b){const t=o.a;o.a=o.b;o.b=t}});
  }
- return {x0,x1,z0,z1,H,op};
+ const blocks=[];
+ (S.blocks||[]).forEach(k=>{
+  const zs=z0+k.from,ze=k.len?zs+k.len:z1;
+  if(k.wall==='L')blocks.push({x0,x1:x0+k.w,z0:zs,z1:ze});else blocks.push({x0:x1-k.w,x1,z0:zs,z1:ze});
+ });
+ return {x0,x1,z0,z1,H,op,blocks};
 }
 function wallInfo(R,wall){
  const horiz=wall==='zp'||wall==='zn';
@@ -1373,6 +1380,7 @@ function buildRoom(R){
    label3d(o.label||(win?'Fen\u00eatre':'Porte'),lx,win?(sill+top)/2:top-18,lz);
   });
  });
+ (R.blocks||[]).forEach(k=>{const m=new THREE.Mesh(new THREE.BoxGeometry(k.x1-k.x0,H,k.z1-k.z0),mk(0xf3efe8,.95));m.position.set((k.x0+k.x1)/2,H/2,(k.z0+k.z1)/2);world.add(m)});
  const fl=new THREE.Mesh(new THREE.PlaneGeometry(R.x1-R.x0+2*WT,R.z1-R.z0+2*WT),new THREE.MeshStandardMaterial({map:PARQ,color:0xb8aa96,roughness:.7}));
  PARQ.repeat.set((R.x1-R.x0+2*WT)/120,(R.z1-R.z0+2*WT)/120);
  fl.rotation.x=-Math.PI/2;fl.position.set((R.x0+R.x1)/2,0,(R.z0+R.z1)/2);world.add(fl);
@@ -1479,6 +1487,7 @@ function roomSvg(fs){
   if(w==='zp'||w==='zn')return `<rect x="${u0}" y="${w==='zp'?R.z1:R.z0-WT}" width="${u1-u0}" height="${WT}" fill="${fill}"/>`;
   return `<rect x="${w==='xp'?R.x1:R.x0-WT}" y="${u0}" width="${WT}" height="${u1-u0}" fill="${fill}"/>`;
  };
+ (R.blocks||[]).forEach(k=>{s+=`<rect x="${k.x0}" y="${k.z0}" width="${k.x1-k.x0}" height="${k.z1-k.z0}" fill="#8a857c"/>`});
  const IN={zp:[0,-1],zn:[0,1],xn:[1,0],xp:[-1,0]};
  ['zp','zn','xn','xp'].forEach(w=>{
   const I=wallInfo(R,w);
