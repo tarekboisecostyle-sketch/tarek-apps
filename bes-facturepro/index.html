@@ -6207,8 +6207,8 @@ function exportPDF(i) {
 <!-- CLIENT -->
 <div class="client-section">
   <div class="client-line"><strong>CLIENT :</strong> ${doc.clientNom||''}</div>
-  ${doc.clientAdresse?`<div class="client-line"><strong>ADRESSE :</strong> ${doc.clientAdresse}</div>`:''}
-  ${doc.clientIce?`<div class="client-line"><strong>ICE :</strong> ${doc.clientIce}</div>`:''}
+  ${doc.type!=='DEVIS'&&doc.clientAdresse?`<div class="client-line"><strong>ADRESSE :</strong> ${doc.clientAdresse}</div>`:''}
+  ${doc.type!=='DEVIS'&&doc.clientIce?`<div class="client-line"><strong>ICE :</strong> ${doc.clientIce}</div>`:''}
   ${doc.chantierNom?`<div class="client-line"><strong>CHANTIER :</strong> ${doc.chantierNom}</div>`:''}
 </div>
 
