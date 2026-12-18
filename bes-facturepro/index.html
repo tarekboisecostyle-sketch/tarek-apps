@@ -7347,7 +7347,14 @@ try{
 
 // ─────────────────────────── HELPERS ───────────────────────────
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const chs = () => (D.chantiers || (D.chantiers = []));
+// Liste des chantiers, sans entrée vide : une entrée null (vue le 2026-12-18) bloquait
+// l'enregistrement du chantier sur les devis et l'affichage. Nettoyage sur place (même tableau).
+const chs = () => {
+  if(!Array.isArray(D.chantiers)) D.chantiers = [];
+  for(let i = D.chantiers.length - 1; i >= 0; i--){ const c = D.chantiers[i]; if(!c || typeof c !== 'object') D.chantiers.splice(i, 1); }
+  return D.chantiers;
+};
+try{ chs(); }catch(e){ console.error('Nettoyage chantiers', e); }
 const encs = () => (D.encaissements || (D.encaissements = []));
 const docById = id => (D.docs||[]).find(d => d.id === id);
 const chById = id => chs().find(c => c.id === id);
@@ -8260,8 +8267,9 @@ window.saveDoc = function(withJson){
     // Conserver les champs de liaison que le formulaire ne connaît pas (devis d'origine, BL…)
     if(old) ['convertedFrom','fromBL'].forEach(k => { if(old[k] != null && nd[k] == null) nd[k] = old[k]; });
     // Réutiliser l'orthographe exacte d'un chantier existant (majuscules/minuscules)
-    const exist = chs().find(c => c.clientNom === nd.clientNom && normN(c.nom) === normN(chN));
-    nd.chantierNom = exist ? exist.nom : chN;
+    nd.chantierNom = chN; // d'abord le nom tapé, pour ne jamais le perdre même si la suite échoue
+    const exist = chs().find(c => c && c.clientNom === nd.clientNom && normN(c.nom) === normN(chN));
+    if(exist) nd.chantierNom = exist.nom;
     if(!chN){ // chantier vidé → retirer le lien
       chs().forEach(c => { normCh(c); c.devis = c.devis.filter(l => l.docId !== nd.id); c.factures = c.factures.filter(f => f.docId !== nd.id); });
     }
