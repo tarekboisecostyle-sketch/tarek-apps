@@ -7,6 +7,7 @@ Toutes les applications de Tarek réunies en un seul endroit (BES, Zwaq Deco, PO
 |---|---|
 | `bes-facturepro/` | BES FacturePro (devis, factures, stock, chantiers) |
 | `bes-fiches-atelier/` | Fiches atelier BES, avec `releve/` (relevé de chantier) et `zwaq/` (Zwaq Deco) |
+| `meuble-ar/` | Meuble AR — mesure à la caméra et modèles 3D à l'échelle dans la pièce (Chrome Android), données dans le téléphone |
 | `bes-caisse/` | BES Caisse (caisse espèces, Supabase) |
 | `zwaq-vectorizer/` | Zwaq Deco Vectorizer — version clients (comptes, quota gratuit, abonnement Pro via licence Gumroad). Projet Supabase séparé `gsxoxywecdscsxuehlgf`, fonctions `supabase/functions/zv-*` |
 | `bes-vectorizer/` | BES Vectorizer — image vers DXF R12 / SVG / EPS (contour et centerline V-carve), bibliothèque de motifs (Supabase `bes_motifs`) |
