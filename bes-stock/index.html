@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Stock · Bois Eco-Style</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bleu:#2E5A8E;--clair:#CFE2F3;--fond:#F3F6F9;--carte:#fff;--txt:#1c2733;--gris:#5a6877;--ligne:#d5dde5;--rouge:#b42318;--vert:#1d7a46}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fond);color:var(--txt);font:16px/1.45 system-ui,sans-serif}
+header{background:var(--bleu);color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;flex:1}
+button{font:inherit;font-weight:600;border:1px solid var(--bleu);background:var(--bleu);color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer}
+button:disabled{opacity:.55}button.sec{background:var(--carte);color:var(--bleu)}
+header button{background:transparent;border-color:#ffffff80;font-size:13px;padding:6px 10px}
+main{max-width:1000px;margin:auto;padding:16px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+nav button{background:var(--carte);color:var(--bleu);border-color:var(--ligne)}nav button[aria-selected=true]{background:var(--bleu);color:#fff}
+.carte{background:var(--carte);border:1px solid var(--ligne);border-radius:12px;padding:16px}
+.barre{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.barre input{flex:1;min-width:180px}
+input,select{font:inherit;color:inherit;width:100%;padding:9px 11px;border:1px solid #aab6c2;border-radius:8px;background:#fff}
+.barre select{width:auto}
+form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+label{display:grid;gap:4px;font-size:14px;color:var(--gris);align-content:start}label input,label select{color:var(--txt);font-size:16px}
+.large{grid-column:1/-1}.aide{font-size:14px;color:var(--gris);margin:0}
+.tab{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--bleu);color:#fff;text-align:left;font-size:13px}th,td{padding:8px 10px}td{border-bottom:1px solid var(--ligne)}
+td.n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}td.bas{color:var(--rouge)}
+td button{padding:5px 10px;font-size:13px}
+#login{max-width:370px;margin:12vh auto;padding:0 16px}#login form{grid-template-columns:1fr}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--vert);color:#fff;padding:11px 18px;border-radius:10px;max-width:92vw}
+#msg.err{background:var(--rouge)}.err-txt{color:var(--rouge);font-size:14px;min-height:20px;margin:0}
+</style>
+</head>
+<body>
+<section id="login" hidden><form class="carte" id="f-login">
+  <h1 style="margin:0;font-size:20px">Stock Bois Eco-Style</h1>
+  <label>Email<input id="l-email" type="email" required autocomplete="username"></label>
+  <label>Mot de passe<input id="l-pass" type="password" required autocomplete="current-password"></label>
+  <p class="err-txt" id="l-err" role="alert"></p>
+  <button>Se connecter</button>
+  <p class="aide">Mot de passe oublié : demande à Tarek.</p>
+</form></section>
+
+<div id="app" hidden>
+<header><h1>Stock Bois Eco-Style</h1><button id="b-mdp">Changer mon mot de passe</button><button id="b-out">Déconnexion</button></header>
+<main>
+<nav role="tablist" id="nav">
+  <button role="tab" data-t="liste">Produits</button><button role="tab" data-t="entree">Entrée</button>
+  <button role="tab" data-t="sortie">Sortie</button><button role="tab" data-t="comptage">Comptage</button>
+  <button role="tab" data-t="saisies">Dernières saisies</button>
+</nav>
+
+<section class="carte" data-p="liste">
+  <div class="barre"><input id="q" type="search" placeholder="Chercher un produit" aria-label="Chercher un produit">
+    <select id="q-cat" aria-label="Catégorie"></select><button id="b-new">+ Nouveau produit</button></div>
+  <div class="tab"><table><thead><tr><th>Réf.</th><th>Désignation</th><th>Catégorie</th><th>Quantité</th><th>Seuil</th><th></th></tr></thead><tbody id="t-liste"></tbody></table></div>
+</section>
+
+<section class="carte" data-p="produit"><form data-type="produit">
+  <h2 class="large" id="p-titre" style="margin:0;font-size:18px"></h2>
+  <label class="large">Désignation<input name="des" required maxlength="120"></label>
+  <label>Catégorie<select name="cat"></select></label>
+  <label>Unité<select name="unit"></select></label>
+  <label>Seuil d’alerte<input name="seuil" type="number" min="0" step="any" value="5" required></label>
+  <label>Fournisseur<input name="fournisseur" list="d-four" maxlength="80"></label>
+  <div class="large barre" style="margin:0"><button>Enregistrer</button><button type="button" class="sec" id="b-annul">Annuler</button></div>
+</form></section>
+
+<section class="carte" data-p="entree"><form data-type="entree">
+  <p class="aide large">Marchandise reçue : la quantité s’ajoute au stock.</p>
+  <label class="large">Produit<input name="prod" list="d-prod" required placeholder="Tape le nom ou la référence" autocomplete="off"></label>
+  <label>Date<input name="date" type="date" required></label>
+  <label>Quantité reçue<input name="qty" type="number" min="0" step="any" required></label>
+  <label>Prix unitaire HT (facultatif)<input name="pu" type="number" min="0" step="any"></label>
+  <label>Fournisseur<input name="fournisseur" list="d-four" maxlength="80"></label>
+  <label>N° du bon de livraison<input name="bl" maxlength="40"></label>
+  <label>Remarque<input name="note" maxlength="180"></label>
+  <div class="large"><button>Enregistrer l’entrée</button></div>
+</form></section>
+
+<section class="carte" data-p="sortie"><form data-type="sortie">
+  <p class="aide large">Marchandise sortie : la quantité se retire du stock.</p>
+  <label class="large">Produit<input name="prod" list="d-prod" required placeholder="Tape le nom ou la référence" autocomplete="off"></label>
+  <label>Date<input name="date" type="date" required></label>
+  <label>Quantité sortie<input name="qty" type="number" min="0" step="any" required></label>
+  <label>Destination<select name="destination"><option>Atelier</option><option>Chantier</option></select></label>
+  <label>Chantier ou personne<input name="detail" required maxlength="120"></label>
+  <label>N° du bon de sortie (vide = automatique)<input name="bs" maxlength="30"></label>
+  <label>Remarque<input name="note" maxlength="180"></label>
+  <div class="large"><button>Enregistrer la sortie</button></div>
+</form></section>
+
+<section class="carte" data-p="comptage"><form data-type="comptage">
+  <p class="aide large">Écris la quantité réellement comptée. Le stock prend cette valeur. Sert aussi à corriger une erreur de saisie.</p>
+  <label class="large">Produit<input name="prod" list="d-prod" required placeholder="Tape le nom ou la référence" autocomplete="off"></label>
+  <label>Date<input name="date" type="date" required></label>
+  <label>Quantité comptée<input name="qty" type="number" min="0" step="any" required></label>
+  <label>Remarque<input name="note" maxlength="180"></label>
+  <div class="large"><button>Enregistrer le comptage</button></div>
+</form></section>
+
+<section class="carte" data-p="saisies"><div class="tab"><table><thead><tr><th>Date</th><th>Type</th><th>Produit</th><th>Quantité</th><th>Détail</th></tr></thead><tbody id="t-saisies"></tbody></table></div></section>
+</main>
+<datalist id="d-prod"></datalist><datalist id="d-four"></datalist>
+</div>
+<div id="msg" role="status" hidden></div>
+
+<script>
+'use strict';
+// Session séparée de celle des autres applications BES (storageKey différent)
+const sb = supabase.createClient('https://ypvjnermbksjxlebeoyr.supabase.co', 'sb_publishable_IlWas1CWdwQLHNj1NTLSUw_D97PW-wL',
+  { auth: { storageKey: 'bes-stock-auth' } });
+const CATS = ['Bois','Panneaux','Quincaillerie','Finition','Outillage','Aluminium','Divers'];
+const UNITES = ['u','m','ml','m²','panneau','feuille','paquet','boite','tube','kg','litre','lot'];
+const NOMS = { produit:'Nouveau produit', modif:'Fiche modifiée', entree:'Entrée', sortie:'Sortie', comptage:'Comptage' };
+const $ = id => document.getElementById(id);
+const nb = n => (+n || 0).toLocaleString('fr-FR', { maximumFractionDigits: 3 });
+let S = { produits: [], fournisseurs: [], saisies: [] }, editRef = null, timer;
+
+function dire(t, err) {
+  const m = $('msg'); m.textContent = t; m.className = err ? 'err' : ''; m.hidden = false;
+  clearTimeout(timer); timer = setTimeout(() => m.hidden = true, err ? 7000 : 3500);
+}
+function ligne(cells) {
+  const tr = document.createElement('tr');
+  cells.forEach(c => { const td = document.createElement('td');
+    if (c instanceof Node) td.append(c); else if (c && typeof c === 'object') { td.textContent = c.t; td.className = c.c; } else td.textContent = c ?? '';
+    tr.append(td); });
+  return tr;
+}
+const options = (sel, vals) => sel.replaceChildren(...vals.map(v => new Option(v, v)));
+const libelle = p => p.ref + ' — ' + p.des;
+const jour = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+
+function onglet(t) {
+  document.querySelectorAll('[data-p]').forEach(s => s.hidden = s.dataset.p !== t);
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+}
+function afficherListe() {
+  const q = $('q').value.trim().toLowerCase(), c = $('q-cat').value;
+  const l = S.produits.filter(p => (!q || (p.ref + ' ' + p.des).toLowerCase().includes(q)) && (c === 'Toutes' || p.cat === c));
+  $('t-liste').replaceChildren(...l.map(p => {
+    const b = document.createElement('button'); b.className = 'sec'; b.textContent = 'Modifier'; b.onclick = () => fiche(p);
+    return ligne([p.ref, p.des, p.cat, { t: nb(p.qty) + ' ' + (p.unit || ''), c: +p.qty <= +p.seuil ? 'n bas' : 'n' }, { t: nb(p.seuil), c: 'n' }, b]);
+  }));
+  if (!l.length) $('t-liste').append(ligne(['', 'Aucun produit trouvé']));
+}
+function afficher() {
+  afficherListe();
+  $('d-prod').replaceChildren(...S.produits.map(p => new Option(nb(p.qty) + ' ' + (p.unit || ''), libelle(p))));
+  $('d-four').replaceChildren(...S.fournisseurs.map(f => new Option('', f)));
+  $('t-saisies').replaceChildren(...S.saisies.map(s => { const d = s.data;
+    const q = s.type === 'comptage' ? nb(d.reel) + ' ' + (d.unit || '') : d.qty != null ? nb(d.qty) + ' ' + (d.unit || '') : '';
+    return ligne([new Date(s.cree_le).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }), NOMS[s.type], d.ref + ' — ' + d.des,
+      { t: q, c: 'n' }, [d.destination, d.detail, d.bs, d.fournisseur, d.bl, d.note].filter(Boolean).join(' · ')]); }));
+  if (!S.saisies.length) $('t-saisies').append(ligne(['', 'Aucune saisie pour le moment']));
+}
+async function charger() {
+  const { data, error } = await sb.rpc('bes_stock_lire');
+  if (error) throw error;
+  S = data; afficher();
+}
+function fiche(p) {
+  const f = document.querySelector('form[data-type=produit]'); f.reset(); editRef = p ? p.ref : null;
+  const u = p && p.unit && !UNITES.includes(p.unit) ? [p.unit, ...UNITES] : UNITES;
+  options(f.unit, u);
+  $('p-titre').textContent = p ? 'Modifier ' + p.ref : 'Nouveau produit';
+  if (p) ['des', 'cat', 'unit', 'seuil', 'fournisseur'].forEach(k => f[k].value = p[k] ?? '');
+  onglet('produit'); f.des.focus();
+}
+document.querySelectorAll('form[data-type]').forEach(f => f.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const d = Object.fromEntries(new FormData(f)); let type = f.dataset.type;
+  if (type === 'produit') { if (editRef) { type = 'modif'; d.ref = editRef; } }
+  else {
+    const t = d.prod.trim().toLowerCase();
+    const p = S.produits.find(x => libelle(x).toLowerCase() === t || x.ref.toLowerCase() === t);
+    if (!p) { dire('Choisis un produit dans la liste proposée', true); return; }
+    d.ref = p.ref; delete d.prod;
+  }
+  if (d.pu === '') delete d.pu;
+  const b = f.querySelector('button:not([type=button])'); b.disabled = true;
+  try {
+    const { data, error } = await sb.rpc('bes_stock_saisir', { p_type: type, p_data: d });
+    if (error) throw error;
+    dire(data.inchange ? 'Quantité déjà correcte, rien à changer' : 'Enregistré : ' + data.ref);
+    if (type === 'produit' || type === 'modif') { onglet('liste'); }
+    else { const date = d.date; f.reset(); f.date.value = date; f.prod.focus(); }
+    await charger();
+  } catch (e) { dire(e.message || 'Connexion impossible, réessaie', true); }
+  b.disabled = false;
+}));
+
+async function ouvrir() {
+  const { data: { session } } = await sb.auth.getSession();
+  $('login').hidden = !!session; $('app').hidden = !session;
+  if (!session) return;
+  try { await charger(); onglet('liste'); }
+  catch (e) {
+    if (/autoris|jwt/i.test(e.message || '')) { await sb.auth.signOut({ scope: 'local' }); $('app').hidden = true; $('login').hidden = false; $('l-err').textContent = 'Ce compte n’a pas accès au stock.'; }
+    else dire('Connexion impossible : ' + e.message, true);
+  }
+}
+$('f-login').addEventListener('submit', async ev => {
+  ev.preventDefault(); $('l-err').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('l-email').value.trim(), password: $('l-pass').value });
+  $('l-pass').value = '';
+  if (error) { $('l-err').textContent = /invalid login/i.test(error.message) ? 'Email ou mot de passe incorrect.' : error.message; return; }
+  ouvrir();
+});
+$('b-out').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
+$('b-mdp').onclick = async () => {
+  const p = prompt('Nouveau mot de passe (8 caractères minimum)'); if (p === null) return;
+  if (p.length < 8) { dire('8 caractères minimum', true); return; }
+  const { error } = await sb.auth.updateUser({ password: p });
+  dire(error ? error.message : 'Mot de passe changé', !!error);
+};
+$('nav').onclick = ev => { if (ev.target.dataset.t) onglet(ev.target.dataset.t); };
+$('b-new').onclick = () => fiche(null);
+$('b-annul').onclick = () => onglet('liste');
+$('q').oninput = $('q-cat').onchange = afficherListe;
+options($('q-cat'), ['Toutes', ...CATS]);
+options(document.querySelector('form[data-type=produit]').cat, CATS);
+document.querySelectorAll('input[type=date]').forEach(i => i.value = jour());
+ouvrir();
+</script>
+</body>
+</html>

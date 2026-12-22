@@ -97,6 +97,14 @@
     getClient().then(function (c) { return c.auth.signInWithPassword({ email: email, password: pass }); })
       .then(function (r) {
         if (r.error) throw r.error;
+        return getClient().then(function (c) {
+          return c.rpc('bes_autorise').then(function (a) {
+            if (a.data !== false) return;
+            return c.auth.signOut({ scope: 'local' }).then(function () { throw new Error('Ce compte n’a pas accès à cette application.'); });
+          });
+        });
+      })
+      .then(function () {
         try { localStorage.setItem('bes_auth_email', email); } catch (e) {}
         location.reload();
       })

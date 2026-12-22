@@ -7000,6 +7000,18 @@ async function firstCloudSync(){
   return true;
 }
 
+let stockAttente = null;
+function attendreStock(){
+  clearTimeout(stockAttente);
+  stockAttente = setTimeout(async ()=>{
+    if(document.querySelector('.modal-overlay.open')){ attendreStock(); return; }
+    const { data, error } = await sbc.from('bes_state').select('json, updated_at').eq('id','main').single();
+    if(error){ attendreStock(); return; }
+    if(document.querySelector('.modal-overlay.open')){ attendreStock(); return; }
+    if(+data.updated_at !== +D._cloudUpdatedAt) applyRemoteJson(data.json, +data.updated_at);
+  }, 3000);
+}
+
 window.initCloudSync = function(){
   loadScriptSeq(['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'], async ()=>{
     try{
@@ -7018,6 +7030,8 @@ window.initCloudSync = function(){
         .on('postgres_changes', { event:'*', schema:'public', table:'bes_state', filter:'id=eq.main' }, async p=>{
           const row = p.new; if(!row || row.updated_by===cloudClientId) return;
           if(+row.updated_at === +D._cloudUpdatedAt) return;
+          // saisie de stock (page bes-stock) : ne pas recharger pendant qu'une fenêtre est ouverte
+          if(/^(saisie|fusion)-stock$/.test(row.updated_by)){ attendreStock(); return; }
           const r = row.json ? { data: row } : await sbc.from('bes_state').select('json, updated_at').eq('id','main').single();
           if(r.data && r.data.json) applyRemoteJson(r.data.json, +r.data.updated_at);
         }).subscribe();

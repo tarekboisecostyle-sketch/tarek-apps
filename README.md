@@ -6,6 +6,7 @@ Toutes les applications de Tarek réunies en un seul endroit (BES, Zwaq Deco, PO
 | Dossier | Application |
 |---|---|
 | `bes-facturepro/` | BES FacturePro (devis, factures, stock, chantiers) |
+| `bes-stock/` | Page Stock seule pour l’assistante (accès limité, sans prix ni documents) |
 | `bes-fiches-atelier/` | Fiches atelier BES, avec `releve/` (relevé de chantier) et `zwaq/` (Zwaq Deco) |
 | `meuble-ar/` | Meuble AR — mesure à la caméra et modèles 3D à l'échelle dans la pièce (Chrome Android), données dans le téléphone |
 | `bes-caisse/` | BES Caisse (caisse espèces, Supabase) |
