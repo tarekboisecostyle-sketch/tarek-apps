@@ -6,32 +6,41 @@
 <meta name="robots" content="noindex">
 <title>Stock · Bois Eco-Style</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
 <style>
-:root{--bleu:#2E5A8E;--clair:#CFE2F3;--fond:#F3F6F9;--carte:#fff;--txt:#1c2733;--gris:#5a6877;--ligne:#d5dde5;--rouge:#b42318;--vert:#1d7a46}
+:root{--bleu:#2E5A8E;--txt:#151b23;--gris:#56606d;--ligne:#dfe4ea;--rouge:#b3261e;--vert:#1a6e3c}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--fond);color:var(--txt);font:16px/1.45 system-ui,sans-serif}
-header{background:var(--bleu);color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-header h1{font-size:18px;margin:0;flex:1}
-button{font:inherit;font-weight:600;border:1px solid var(--bleu);background:var(--bleu);color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer}
-button:disabled{opacity:.55}button.sec{background:var(--carte);color:var(--bleu)}
-header button{background:transparent;border-color:#ffffff80;font-size:13px;padding:6px 10px}
-main{max-width:1000px;margin:auto;padding:16px}
-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-nav button{background:var(--carte);color:var(--bleu);border-color:var(--ligne)}nav button[aria-selected=true]{background:var(--bleu);color:#fff}
-.carte{background:var(--carte);border:1px solid var(--ligne);border-radius:12px;padding:16px}
-.barre{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.barre input{flex:1;min-width:180px}
-input,select{font:inherit;color:inherit;width:100%;padding:9px 11px;border:1px solid #aab6c2;border-radius:8px;background:#fff}
+body{margin:0;background:#fff;color:var(--txt);font:15px/1.45 'Hanken Grotesk','Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--bleu);outline-offset:1px}
+button{font:inherit;font-weight:600;min-height:40px;border:1px solid var(--bleu);background:var(--bleu);color:#fff;border-radius:8px;padding:0 15px;cursor:pointer}
+button:disabled{opacity:.55}button.sec{background:#fff;color:var(--txt);border-color:#c9d0d8}button.sec:hover{background:#f4f6f8;border-color:var(--bleu)}
+#app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+aside{border-right:1px solid #e3e7ec;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.logo{display:flex;align-items:center;gap:11px;padding:15px 16px;border-bottom:1px solid #e3e7ec;line-height:1.25}
+.logo i{width:34px;height:34px;border-radius:8px;background:var(--bleu);color:#fff;display:grid;place-items:center;font:700 12px 'Hanken Grotesk',sans-serif}
+.logo b{display:block;color:#1f4a7d}.logo small{font-size:13px;color:var(--gris)}
+nav{display:flex;flex-direction:column;gap:2px;padding:12px 10px;flex:1;overflow:auto}
+nav button{display:flex;align-items:center;gap:11px;min-height:40px;padding:0 10px;border:0;background:none;color:#3a4551;font-weight:500;text-align:left;white-space:nowrap}
+nav button:hover{background:#f4f6f8}nav button[aria-selected=true]{background:#eaeff5;color:#1f4a7d;font-weight:600}
+nav svg{width:19px;height:19px;flex:none;pointer-events:none}
+.pied{border-top:1px solid #e3e7ec;padding:10px 16px;display:grid;justify-items:start}
+.pied button{border:0;background:none;padding:0;min-height:32px;color:var(--bleu);font-size:13.5px}
+main{padding:22px 24px 40px;max-width:1200px;width:100%}main>h1{font-size:23px;letter-spacing:-.015em;margin:0 0 16px}
+.carte{border:1px solid var(--ligne);border-radius:8px;padding:18px}
+.barre{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.barre input{flex:1;min-width:180px}
+input,select{font:inherit;color:inherit;width:100%;min-height:42px;padding:0 11px;border:1px solid #aeb7c1;border-radius:8px;background:#fff}
 .barre select{width:auto}
-form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-label{display:grid;gap:4px;font-size:14px;color:var(--gris);align-content:start}label input,label select{color:var(--txt);font-size:16px}
+form{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));max-width:860px}
+label{display:grid;gap:5px;font-size:14px;font-weight:500;color:#3a4551;align-content:start}label input,label select{color:var(--txt);font-size:16px;font-weight:400}
 .large{grid-column:1/-1}.aide{font-size:14px;color:var(--gris);margin:0}
-.tab{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}
-th{background:var(--bleu);color:#fff;text-align:left;font-size:13px}th,td{padding:8px 10px}td{border-bottom:1px solid var(--ligne)}
-td.n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}td.bas{color:var(--rouge)}
-td button{padding:5px 10px;font-size:13px}
-#login{max-width:370px;margin:12vh auto;padding:0 16px}#login form{grid-template-columns:1fr}
-#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--vert);color:#fff;padding:11px 18px;border-radius:10px;max-width:92vw}
+.tab{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{color:var(--gris);text-align:left;font-size:13px;font-weight:500;border-bottom:1px solid var(--ligne);white-space:nowrap}th,td{padding:10px}td{border-bottom:1px solid #e9edf1}tbody tr:hover td{background:#f7f9fb}
+td.n{text-align:right;font-weight:600;white-space:nowrap}th.n{text-align:right}td.bas{color:var(--rouge)}
+td button{min-height:34px;padding:0 11px;font-size:13.5px}
+#login{max-width:390px;margin:12vh auto;padding:0 16px}#login form{grid-template-columns:1fr;padding:24px}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--vert);color:#fff;padding:11px 18px;border-radius:8px;max-width:92vw}
 #msg.err{background:var(--rouge)}.err-txt{color:var(--rouge);font-size:14px;min-height:20px;margin:0}
+@media (max-width:800px){#app{display:block}aside{height:auto;border-right:0;border-bottom:1px solid #e3e7ec;background:#fff;z-index:5}.logo{padding:10px 12px}nav{flex-direction:row;padding:6px 8px;scrollbar-width:none}nav button{min-height:44px;gap:7px}.pied{display:flex;justify-content:space-between;padding:4px 12px}main{padding:16px 12px 32px}.carte{padding:13px}}
 </style>
 </head>
 <body>
@@ -45,18 +54,21 @@ td button{padding:5px 10px;font-size:13px}
 </form></section>
 
 <div id="app" hidden>
-<header><h1>Stock Bois Eco-Style</h1><button id="b-mdp">Changer mon mot de passe</button><button id="b-out">Déconnexion</button></header>
-<main>
-<nav role="tablist" id="nav">
-  <button role="tab" data-t="liste">Produits</button><button role="tab" data-t="entree">Entrée</button>
-  <button role="tab" data-t="sortie">Sortie</button><button role="tab" data-t="comptage">Comptage</button>
-  <button role="tab" data-t="saisies">Dernières saisies</button>
+<aside><div class="logo"><i>BES</i><div><b>Bois Eco-Style</b><small>Stock</small></div></div>
+<nav role="tablist" id="nav" aria-label="Stock">
+  <button role="tab" data-t="liste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg>Produits</button>
+  <button role="tab" data-t="entree"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Entrée</button>
+  <button role="tab" data-t="sortie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M4 20h16"/></svg>Sortie</button>
+  <button role="tab" data-t="comptage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 5h12v16H6zM9 3h6v4H9zM9 14l2 2 4-4"/></svg>Comptage</button>
+  <button role="tab" data-t="saisies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 21a9 9 0 1 0-9-9M3 7v5h5M12 8v5l3 2"/></svg>Dernières saisies</button>
 </nav>
+<div class="pied"><button id="b-mdp">Changer mon mot de passe</button><button id="b-out">Déconnexion</button></div></aside>
+<main><h1 id="titre">Produits</h1>
 
 <section class="carte" data-p="liste">
   <div class="barre"><input id="q" type="search" placeholder="Chercher un produit" aria-label="Chercher un produit">
     <select id="q-cat" aria-label="Catégorie"></select><button id="b-new">+ Nouveau produit</button></div>
-  <div class="tab"><table><thead><tr><th>Réf.</th><th>Désignation</th><th>Catégorie</th><th>Quantité</th><th>Seuil</th><th></th></tr></thead><tbody id="t-liste"></tbody></table></div>
+  <div class="tab"><table><thead><tr><th>Réf.</th><th>Désignation</th><th>Catégorie</th><th class="n">Quantité</th><th class="n">Seuil</th><th></th></tr></thead><tbody id="t-liste"></tbody></table></div>
 </section>
 
 <section class="carte" data-p="produit"><form data-type="produit">
@@ -102,7 +114,7 @@ td button{padding:5px 10px;font-size:13px}
   <div class="large"><button>Enregistrer le comptage</button></div>
 </form></section>
 
-<section class="carte" data-p="saisies"><div class="tab"><table><thead><tr><th>Date</th><th>Type</th><th>Produit</th><th>Quantité</th><th>Détail</th></tr></thead><tbody id="t-saisies"></tbody></table></div></section>
+<section class="carte" data-p="saisies"><div class="tab"><table><thead><tr><th>Date</th><th>Type</th><th>Produit</th><th class="n">Quantité</th><th>Détail</th></tr></thead><tbody id="t-saisies"></tbody></table></div></section>
 </main>
 <datalist id="d-prod"></datalist><datalist id="d-four"></datalist>
 </div>
@@ -137,7 +149,7 @@ const jour = () => { const d = new Date(); return new Date(d - d.getTimezoneOffs
 
 function onglet(t) {
   document.querySelectorAll('[data-p]').forEach(s => s.hidden = s.dataset.p !== t);
-  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+  document.querySelectorAll('#nav button').forEach(b => { const on = b.dataset.t === (t === 'produit' ? 'liste' : t); b.setAttribute('aria-selected', on); if (on) $('titre').textContent = b.textContent; });
 }
 function afficherListe() {
   const q = $('q').value.trim().toLowerCase(), c = $('q-cat').value;
