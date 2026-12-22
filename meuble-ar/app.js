@@ -92,23 +92,27 @@ function etiquette(txt, pos, fond = '#ffffff', encre = '#1d2621') {
   const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false })); s.position.copy(pos); s.renderOrder = 10; s.userData.ratio = c.width / 80;
   etiquettes.add(s); return s;
 }
+// On ne libère pas les matériaux : leurs programmes graphiques sont partagés, les supprimer obligerait à les recompiler à chaque image
 function vider(g) {
-  g.traverse(n => { if (n === g) return; etiquettes.delete(n); if (!n.userData.partage) { n.geometry?.dispose?.(); if (n.isSprite) n.material.map?.dispose(); [].concat(n.material || []).forEach(m => m.dispose()); } });
+  g.traverse(n => { if (n === g) return; etiquettes.delete(n); if (!n.userData.partage) { n.geometry?.dispose?.(); if (n.isSprite) n.material.map?.dispose(); } });
   g.clear();
 }
+const tige = new T.CylinderGeometry(1, 1, 1, 6), pointe = new T.ConeGeometry(.4, 1, 10), bille = new T.SphereGeometry(.014, 12, 8), matsCote = new Map();
+const matCote = c => { if (!matsCote.has(c)) matsCote.set(c, new T.MeshBasicMaterial({ color: c, depthTest: false, transparent: true })); return matsCote.get(c); };
 // Ligne de cote : trait avec une pointe à chaque bout et sa valeur au milieu
 function cote(g, a, b, txt, couleur = '#ffffff', opts = {}) {
   const dir = b.clone().sub(a), L = dir.length(); if (L < .001) return;
-  dir.divideScalar(L); const q = new T.Quaternion().setFromUnitVectors(HAUT, dir), m = new T.MeshBasicMaterial({ color: couleur, depthTest: false, transparent: true });
-  const add = (geo, p, inv) => { const k = new T.Mesh(geo, m); k.position.copy(p); k.quaternion.copy(q); if (inv) k.rotateX(Math.PI); k.renderOrder = 9; g.add(k); };
-  add(new T.CylinderGeometry(.004, .004, L, 6), a.clone().add(b).multiplyScalar(.5));
+  dir.divideScalar(L); const q = new T.Quaternion().setFromUnitVectors(HAUT, dir), m = matCote(couleur);
+  const add = (geo, p, sx, sy, inv) => { const k = new T.Mesh(geo, m); k.userData.partage = true; k.scale.set(sx, sy, sx); k.position.copy(p); k.quaternion.copy(q); if (inv) k.rotateX(Math.PI); k.renderOrder = 9; g.add(k); };
+  add(tige, a.clone().add(b).multiplyScalar(.5), .004, L);
   const h = Math.min(.045, L / 3);
-  add(new T.ConeGeometry(h * .4, h, 10), b.clone().addScaledVector(dir, -h / 2)); add(new T.ConeGeometry(h * .4, h, 10), a.clone().addScaledVector(dir, h / 2), true);
+  add(pointe, b.clone().addScaledVector(dir, -h / 2), h, h); add(pointe, a.clone().addScaledVector(dir, h / 2), h, h, true);
   if (txt) g.add(etiquette(txt, a.clone().lerp(b, .5), opts.fond, opts.encre));
 }
 
 /* ---------- Meubles ---------- */
-let choisi = null, suit = null;                 // suit : id du meuble accroché au viseur
+let choisi = null, suit = null, pts = null; // pts : coins déjà pointés quand le modèle se règle sur l'ouverture réelle
+// suit : id du meuble accroché au viseur
 const objets = new Map();
 const item = id => P.items.find(o => o.id === id);
 const nomDe = o => { const t = TYPES[o.type]; return !t ? o.nom : t.styles?.[o.s] ? `${t.nom} · ${t.styles[o.s]}` : t.nom; };
@@ -165,8 +169,8 @@ function cotesDe(G, o, k, st) {
 }
 // complet = false pendant un glissement : on ne redessine que le meuble tenu
 function dessinerCotes(complet = true) {
-  if (complet) { vider(autresG); if (vue === 'plan' && (!enAR() || cale)) P.items.forEach(o => { if (o.id !== choisi) cotesDe(autresG, o, enAR() ? '#ffffff' : '#4A4499', {}); }); }
-  vider(cotesG); const o = item(choisi); if (!o) return; const y0 = o.e / 100;
+  if (complet) { vider(autresG); if (vue === 'plan' && (!enAR() || cale)) P.items.forEach(o => { if (o.id !== choisi && !suit) cotesDe(autresG, o, enAR() ? '#ffffff' : '#4A4499', {}); }); }
+  vider(cotesG); const o = item(choisi); if (!o || pts) return; const y0 = o.e / 100;
   cotesDe(cotesG, o, '#E0A93F', { fond: '#2F4A3C', encre: '#fff' });
   // passages libres vers les deux meubles les plus proches
   const voisins = P.items.filter(x => x.id !== o.id && memeHauteur(o, x)).map(x => [x, choque(o, x)]);
@@ -196,8 +200,8 @@ function aimanter(o) {
 
 /* ---------- AR ---------- */
 let session = null, source = null, touche = null, cale = false, ancre = null, decal = null, vis = null;
-let aCaler = false, perdu = false, mode = 'libre', sorte = 'L', debut = null;   // mode : libre | mesure
-const M4 = new T.Matrix4(), camPos = V(), camDir = V();
+let sourcePts = null, tropHaut = 0, traces = [], roulis = 0, aCaler = false, perdu = false, mode = 'libre', sorte = 'L', debut = null;   // mode : libre | mesure
+const M4 = new T.Matrix4(), M5 = new T.Matrix4(), camPos = V(), camDir = V();
 const enAR = () => !!session;
 const vueAR = () => rendu.xr.getCamera().cameras[0] || rendu.xr.getCamera();
 
@@ -227,17 +231,18 @@ async function lancerAR() {
   try {
     s = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test', 'dom-overlay'], optionalFeatures: ['anchors', 'light-estimation'], domOverlay: { root: $('ui') } });
   } catch (e) { return dire(e.name === 'NotAllowedError' ? 'Caméra refusée. Autorisez la caméra et la réalité augmentée pour ce site, puis réessayez.' : 'La caméra AR n’a pas démarré. Mettez à jour « Services Google Play pour la RA », puis réessayez.', 1); }
-  try {
+  try { // points détectés hors des plans : servent seulement à avertir qu'on vise le mur et pas le sol
     session = s; s.addEventListener('end', finAR);
     await rendu.xr.setSession(s);
-    source = await s.requestHitTestSource({ space: await s.requestReferenceSpace('viewer') });
+    const oeilRef = await s.requestReferenceSpace('viewer'); source = await s.requestHitTestSource({ space: oeilRef });
+    s.requestHitTestSource({ space: oeilRef, entityTypes: ['point'] }).then(x => { if (session === s) sourcePts = x; }).catch(() => {});
   } catch { s.end().catch(() => {}); return dire('Le téléphone n’arrive pas à détecter les surfaces.', 1); }
   controles.enabled = false; grille.visible = false; cale = false; ancre = decal = null; choisi = null; $('catalogue').hidden = true;
   $('ui').classList.add('enAR'); racine.visible = false; plier(true); changerVue('plan');
 }
 function finAR() {
-  source?.cancel?.(); session = source = touche = ancre = decal = vis = debut = null; cale = false; mode = 'libre';
-  oublierAncres(); perdu = false; if (suit) { retirer(suit); suit = null; }
+  source?.cancel?.(); sourcePts?.cancel?.(); sourcePts = null; tropHaut = 0; traces = []; session = source = touche = ancre = decal = vis = debut = null; cale = false; mode = 'libre';
+  oublierAncres(); perdu = false; if (suit) { suit = pts = null; annuler(); }
   racine.position.set(0, 0, 0); racine.rotation.set(0, 0, 0); racine.visible = true; grille.visible = true; anneau.visible = false;
   vider(viseeG); $('lecture').textContent = ''; $('ui').classList.remove('enAR'); controles.enabled = true; dire(''); taille(); plier(true); changerVue('rendu'); cadrer(); sauver();
 }
@@ -251,7 +256,7 @@ function suivreAncre(frame, ref) {
 }
 function imageAR(frame) {
   const ref = rendu.xr.getReferenceSpace(), pv = frame.getViewerPose(ref); if (!pv) { vis = null; $('viseur').className = 'ar'; return; }
-  M4.fromArray(pv.transform.matrix); camPos.setFromMatrixPosition(M4); camDir.set(0, 0, -1).transformDirection(M4);
+  M4.fromArray(pv.transform.matrix); M5.copy(M4); camPos.setFromMatrixPosition(M4); camDir.set(0, 0, -1).transformDirection(M4);
   const r = source && frame.getHitTestResults(source)[0], pose = r?.getPose(ref); touche = null;
   if (pose) { const m = new T.Matrix4().fromArray(pose.transform.matrix); touche = { r, p: V().setFromMatrixPosition(m), n: V(0, 1, 0).transformDirection(m) }; }
   if (aCaler && pose) { // une ancre ne se demande que pendant une image de la caméra
@@ -262,11 +267,17 @@ function imageAR(frame) {
     if (ok) { anneau.position.copy(touche.p); racine.position.copy(touche.p); racine.rotation.set(0, Math.atan2(camPos.x - touche.p.x, camPos.z - touche.p.z), 0); }
     racine.visible = !!ok && P.items.length > 0; const b = $('barre').querySelector('.fort'); if (b) b.disabled = !ok; return;
   }
-  suivreAncre(frame, ref); racine.updateMatrixWorld(true); tenirMeubles(frame, ref);
+  suivreAncre(frame, ref);
+  if (touche && touche.n.y > .95) { // le téléphone connaît le sol de mieux en mieux : on suit son niveau (jamais plus de 6 cm, pour ignorer tapis et marches)
+    const dy = touche.p.y - racine.position.y; if (Math.abs(dy) > .002 && Math.abs(dy) < .06) { racine.position.y += dy * .2; decal = null; } }
+  if (Math.hypot(M5.elements[1], M5.elements[5]) > .5) roulis = Math.round(Math.atan2(-M5.elements[1], M5.elements[5]) / (Math.PI / 2)) * Math.PI / 2;
+  $('lecture').style.rotate = -roulis + 'rad';
+  racine.updateMatrixWorld(true); surveillerVisee(frame, ref); tenirMeubles(frame, ref);
   if (perdu !== pv.emulatedPosition) { perdu = pv.emulatedPosition; dire(''); }
   vis = viser(); $('viseur').className = vis ? 'ar ok' : 'ar'; anneau.visible = !!vis && (mode === 'mesure' || !!suit);
   if (vis) { anneau.position.copy(racine.localToWorld(vis.p.clone())); anneau.quaternion.setFromUnitVectors(HAUT, vis.n.clone().applyQuaternion(racine.quaternion)); }
-  if (suit && vis) suivreViseur(item(suit));
+  if (suit && pts) ajusterAuxPoints(item(suit)); else if (suit && vis) suivreViseur(item(suit));
+  if (mode === 'mesure' && vis) tracer(sorte === 'H' && debut ? null : vis.p);
   if (mode === 'mesure') apercuMesure();
 }
 // Point visé dans le repère du projet : mur détecté, sinon surface détectée, sinon le sol calé
@@ -280,6 +291,57 @@ function viser() {
   if (d.y < -.05) { const t = -o.y / d.y; if (t > 0 && t < 15) return { p: o.addScaledVector(d, t), n: HAUT.clone() }; }
   return null;
 }
+// Le regard dans le repère du projet
+const regard = () => ({ o: racine.worldToLocal(camPos.clone()), d: camDir.clone().applyQuaternion(racine.quaternion.clone().invert()) });
+function auSol() {
+  if (touche) { const p = racine.worldToLocal(touche.p.clone()), n = touche.n.clone().applyQuaternion(racine.quaternion.clone().invert()); if (Math.abs(n.y) < .35) return p.setY(0); } // mur détecté : son pied
+  const { o, d } = regard(); if (d.y > -.04) return null; const t = -o.y / d.y; return t > 0 && t < 12 ? o.addScaledVector(d, t).setY(0) : null;
+}
+// Si quelque chose se trouve nettement devant le point calculé au sol, on vise le mur : le point partirait derrière lui
+function surveillerVisee(frame, ref) {
+  let haut = false; const q = sourcePts && frame.getHitTestResults(sourcePts)[0]?.getPose(ref)?.transform.position;
+  if (q && !(touche && Math.abs(touche.n.y) < .35)) { const p = racine.worldToLocal(V(q.x, q.y, q.z)), { o, d } = regard(), t = d.y < -.04 ? -o.y / d.y : 99; haut = p.y > .06 && t - p.distanceTo(o) > .15; }
+  const avant = tropHaut > 8; tropHaut = Math.max(0, Math.min(14, tropHaut + (haut ? 1 : -1))); if (avant !== tropHaut > 8) dire('');
+}
+// Toucher l'écran fait bouger le téléphone : on prend le point visé juste avant le toucher
+function tracer(p) { if (!p) return; const t = performance.now(); traces.push({ t, p: p.clone() }); while (traces.length && t - traces[0].t > 450) traces.shift(); }
+function stable(p) {
+  const t = performance.now(), l = traces.filter(x => t - x.t > 90); if (!p || l.length < 4) return p;
+  const m = l.reduce((s, x) => s.add(x.p), V()).divideScalar(l.length); return m.distanceTo(p) < .06 ? m : p;
+}
+// Modèle réglé sur trois points réels : pied gauche, pied droit, haut
+let derniereForme = 0;
+function hautVise(a, b) {
+  const { o, d } = regard(), n = V(-(b.z - a.z), 0, b.x - a.x).normalize(), k = d.dot(n); if (Math.abs(k) < .08) return null;
+  const t = a.clone().sub(o).dot(n) / k, y = o.y + d.y * t; return t > 0 && y > .2 && y < 6 ? y : null;
+}
+function regler(o, a, b, h) {
+  const L = Math.hypot(b.x - a.x, b.z - a.z); if (L < .1) return false; const n = V(-(b.z - a.z) / L, 0, (b.x - a.x) / L), { o: c } = regard(); if (c.sub(a).dot(n) < 0) n.negate();
+  const w = Math.round(L * 1000) / 10, hh = h ? Math.round(h * 1000) / 10 : o.h, t = TYPES[o.type], porte = o.type === 'porte';
+  const change = Math.abs(w - o.w) > .4 || Math.abs(hh - o.h) > .4; if (change && performance.now() - derniereForme > 70 || !$('lecture').textContent) {
+    if (t.n) o.n = borne(Math.round(t.n * w / t.w) || 1, LIMITES.n); o.w = borne(w, LIMITES.w); o.h = borne(hh, LIMITES.h); derniereForme = performance.now(); refaire(o); }
+  const r = porte ? .01 - o.d / 200 : o.d / 200; // porte : dans l'épaisseur du mur ; le reste : dos contre le mur
+  o.r = Math.atan2(n.x, n.z); o.x = (a.x + b.x) / 2 + n.x * r; o.z = (a.z + b.z) / 2 + n.z * r; placer(o); return true;
+}
+function ajusterAuxPoints(o) {
+  const p = auSol(), g = () => objets.get(o.id); vider(viseeG); const croix = q => { const k = new T.Mesh(bille, matCote('#2ECC71')); k.userData.partage = true; k.position.copy(q); viseeG.add(k); };
+  let lu = '';
+  if (pts.length < 2) { tracer(p); $('viseur').className = p ? 'ar ok' : 'ar'; anneau.visible = !!p; if (p) { anneau.position.copy(racine.localToWorld(p.clone())); anneau.quaternion.identity(); } } else anneau.visible = false;
+  if (pts.length === 1 && p && regler(o, pts[0], p)) lu = cm(o.w / 100);
+  if (pts.length === 2) { const y = hautVise(...pts); $('viseur').className = y ? 'ar ok' : 'ar'; if (y) { tracer(V(0, y, 0)); regler(o, ...pts, y); lu = cm(o.h / 100); } }
+  g().visible = pts.length > 0 && (pts.length === 2 || !!lu); pts.forEach(croix); $('lecture').textContent = lu;
+}
+function poserPoint() {
+  const o = item(suit);
+  if (pts.length < 2) { const p = stable(auSol()); if (!p) return dire('Visez le sol, au pied du mur.', 1); if (pts.length && p.distanceTo(pts[0]) < .1) return dire('Les deux coins sont trop proches.', 1); pts.push(p); traces = []; return majUI(); }
+  const y = hautVise(...pts); if (!y) return dire('Visez le haut, entre les deux coins.', 1); finirPoints(stable(V(0, y, 0)).y);
+}
+function finirPoints(h) {
+  const o = item(suit), [a, b] = pts; $('lecture').textContent = ''; derniereForme = 0; regler(o, a, b, h); objets.get(o.id).visible = true; suit = pts = null; traces = []; anneau.visible = false; vider(viseeG); liberer(o.id); choisir(o.id); sauver();
+}
+let tailleDepart = '{}', hauteurDepart = 215;
+function commencerPoints(id) { const { w, h, n } = item(id); tailleDepart = JSON.stringify({ w, h, n }); hauteurDepart = h; suit = id; pts = []; traces = []; objets.get(id).visible = false; $('lecture').textContent = ''; choisir(id); }
+function arreterSuivi() { suit = pts = null; traces = []; vider(viseeG); $('lecture').textContent = ''; anneau.visible = false; annuler(); }
 function suivreViseur(o) {
   if (vis.mur) { o.r = Math.atan2(vis.n.x, vis.n.z); o.x = vis.p.x + vis.n.x * o.d / 200; o.z = vis.p.z + vis.n.z * o.d / 200; }
   else { o.x = vis.p.x; o.z = vis.p.z; aimanter(o); }
@@ -305,8 +367,8 @@ function apercuMesure() {
   if (sorte === 'H' && debut) { anneau.visible = false; $('viseur').className = b ? 'ar ok' : 'ar'; }
 }
 function pointer() {
-  if (!debut) { if (!vis) return dire('Visez le sol ou un mur, puis touchez « Point ».'); debut = vis.p.clone(); if (sorte === 'H') debut.y = Math.max(0, debut.y); return majUI(); }
-  const b = boutMesure(); if (!b || b.distanceTo(debut) < .005) return;
+  if (!debut) { if (!vis) return dire('Visez le sol ou un mur, puis touchez « Point ».'); debut = stable(vis.p.clone()).clone(); traces = []; if (sorte === 'H') debut.y = Math.max(0, debut.y); return majUI(); }
+  let b = boutMesure(); if (b && sorte === 'L') b = stable(b); traces = []; if (!b || b.distanceTo(debut) < .005) return;
   memoriser(); P.mesures.push({ k: sorte, a: debut.toArray(), b: b.toArray() }); debut = null; vider(viseeG); $('lecture').textContent = '';
   dessinerMesures(); sauver(); majUI();
 }
@@ -328,7 +390,7 @@ function creer(type, plus = {}) {
   const o = { id: uid(), type, w: b.w, d: b.d, h: b.h, e: b.e || 0, n: b.n || 1, c: b.c, ...(b.styles && { s: Object.keys(b.styles)[0] }), ...(b.c2 && { c2: b.c2 }), t: 0, x: 0, z: 0, r: 0, ...plus };
   o.w = borne(o.w, LIMITES.w); o.h = borne(o.h, LIMITES.h); P.items.push(o); refaire(o); return o;
 }
-function ajouter(type, plus = {}) {
+function ajouter(type, plus = {}, libre = false) {
   const G = gabarit; gabarit = null;
   if (G) { const t = TYPES[type], n = Math.max(1, Math.round((plus.n || t.n || 1) * G.w / (plus.w || t.w))); plus = { ...plus, w: G.w, ...(t.n && { n }), ...(G.h && t.mur !== undefined && { h: G.h }) }; }
   const o = creer(type, plus); $('catalogue').hidden = true; dire('');
@@ -337,6 +399,7 @@ function ajouter(type, plus = {}) {
   else { // à droite du dernier meuble au sol, sinon au centre
     const autres = P.items.filter(x => x !== o); for (let i = 0; i < 60 && autres.some(x => memeHauteur(o, x) && choque(o, x) > .001); i++) o.x += .1;
     if (autres.length) aimanter(o); placer(o); }
+  if (enAR() && !libre && TYPES[type]?.mur !== undefined) return commencerPoints(o.id);
   choisir(o.id); if (!enAR()) { cadrer(); sauver(); }
 }
 function retirer(id) { const g = objets.get(id); if (g) { vider(g); g.removeFromParent(); objets.delete(id); } P.items = P.items.filter(o => o.id !== id); if (choisi === id) choisi = null; liberer(id); attente.delete(id); dessinerCotes(); }
@@ -405,7 +468,9 @@ function conseil() {
   if (!enAR()) return P.items.length || P.mesures.length ? '' : 'Ajoutez un modèle, ou ouvrez la caméra pour mesurer la pièce.';
   if (!cale) return 'Bougez doucement le téléphone vers le sol. Quand le point devient vert, touchez « Poser ici ».';
   if (perdu) return 'Position perdue : visez une zone claire et bougez doucement.';
-  if (suit) return `${item(suit).w} × ${item(suit).d} × ${item(suit).h} cm. ` + 'Visez l’endroit. Contre un mur détecté, le meuble se colle tout seul.';
+  if (tropHaut > 8 && (mode === 'mesure' && !(debut && sorte === 'H') || suit && !(pts?.length === 2))) return 'Vous visez le mur. Descendez jusqu’à la ligne entre le mur et le sol.';
+  if (pts) return ['Coin 1 : visez le bas gauche, sur la ligne entre le mur et le sol.', 'Coin 2 : visez le bas droit, sur la même ligne.', 'Coin 3 : levez jusqu’en haut de l’ouverture.'][pts.length];
+  if (suit) return `${item(suit).w} × ${item(suit).d} × ${item(suit).h} cm. ` + 'Visez le sol à l’endroit voulu.';
   if (mode === 'mesure') return !debut ? (sorte === 'H' ? 'Visez le bas du mur, puis « Point ».' : 'Visez le premier coin, puis « Point ».') : sorte === 'H' ? 'Levez le téléphone jusqu’en haut, puis « Point ».' : 'Visez le deuxième coin, puis « Point ».';
   return choisi ? '' : P.items.length ? 'Touchez un meuble pour le modifier ou le déplacer.' : '';
 }
@@ -414,7 +479,9 @@ function bouton(txt, f, fort, actif) { const b = el('button', { textContent: txt
 function majUI() {
   majHaut(); const B = $('barre'), o = item(choisi);
   if (enAR() && !cale) B.replaceChildren(bouton('Poser ici', caler, 1));
-  else if (suit) B.replaceChildren(bouton('Annuler', () => { suit = null; annuler(); }), bouton('↻ 90°', () => modifier(x => x.r += Math.PI / 2, false)), bouton('Poser', () => { suit = null; anneau.visible = false; sauver(); majUI(); }, 1));
+  else if (pts) B.replaceChildren(bouton(pts.length ? 'Refaire' : 'Annuler', () => { if (!pts.length) return arreterSuivi(); pts.pop(); traces = []; $('lecture').textContent = ''; majUI(); }),
+    pts.length === 2 ? bouton('Hauteur ' + cm(hauteurDepart / 100), () => finirPoints(hauteurDepart / 100)) : bouton('Taille catalogue', () => { const q = item(suit), t = JSON.parse(tailleDepart); pts = null; vider(viseeG); $('lecture').textContent = ''; Object.assign(q, t); refaire(q); majUI(); }), bouton('Point ' + (pts.length + 1), poserPoint, 1));
+  else if (suit) B.replaceChildren(bouton('Annuler', arreterSuivi), bouton('↻ 90°', () => modifier(x => x.r += Math.PI / 2, false)), bouton('Poser', () => { suit = null; anneau.visible = false; dessinerCotes(); sauver(); majUI(); }, 1));
   else if (mode === 'mesure') B.replaceChildren(
     bouton('Retour', () => { mode = 'libre'; debut = null; vider(viseeG); $('lecture').textContent = ''; majUI(); }),
     bouton('Largeur', () => { sorte = 'L'; debut = null; majUI(); }, 0, sorte === 'L'), bouton('Hauteur', () => { sorte = 'H'; debut = null; majUI(); }, 0, sorte === 'H'),
@@ -437,6 +504,7 @@ function champ(o, k, nom, unite = 'cm') {
 }
 const pastilles = (o, k) => Object.entries(COULEURS).map(([c, [n, h]]) => { const b = el('button', { title: n, ariaLabel: n, onclick: () => { memoriser(); modifier(x => x[k] = c); remplirFiche(item(o.id)); } }); b.style.background = h; b.setAttribute('aria-pressed', o[k] === c); return b; });
 function remplirFiche(o) {
+  $('fPoints').hidden = !enAR() || TYPES[o.type]?.mur === undefined;
   const st = TYPES[o.type]?.styles; $('styles').hidden = !st; $('styles').replaceChildren(...Object.entries(st || {}).map(([k, n]) => { const b = el('button', { textContent: n, onclick: () => { memoriser(); modifier(x => { x.s = k; if (x.type === 'cuisine') x.d = k === 'droite' ? 60 : Math.max(x.d, 200); if (x.type === 'bureau' && k === 'angle') x.d = Math.max(x.d, 140); }); remplirFiche(item(o.id)); } }); b.setAttribute('aria-pressed', o.s === k); return b; }));
   $('couleurs2').hidden = $('titre2').hidden = $('titre1').hidden = !o.c2; if (o.c2) $('couleurs2').replaceChildren(...pastilles(o, 'c2'));
   $('fNom').textContent = nomDe(o); $('cotes').replaceChildren(champ(o, 'w', 'Largeur'), champ(o, 'd', 'Profondeur'), champ(o, 'h', 'Hauteur'), champ(o, 'e', 'Du sol'));
@@ -448,9 +516,9 @@ $('fPlier').onclick = () => plier(!$('fPlus').hidden);
 $('bVue').onclick = () => changerVue(vue === 'plan' ? 'rendu' : 'plan');
 $('fFermer').onclick = () => choisir(null);
 const tourner = a => () => { memoriser(); modifier(o => o.r += a * Math.PI / 180, false); };
-$('fG').onclick = tourner(5); $('fD').onclick = tourner(-5); $('f90').onclick = tourner(90);
+$('fG').onclick = tourner(5); $('fD').onclick = tourner(-5); $('f90').onclick = tourner(90); $('fPoints').onclick = () => { memoriser(); commencerPoints(choisi); };
 $('fSuppr').onclick = () => { memoriser(); retirer(choisi); sauver(); majUI(); };
-$('fCopie').onclick = () => { const { id, ...o } = item(choisi); if (enAR()) return ajouter(o.type, o); const c = creer(o.type, o), l = o.w / 100; c.x += l * Math.cos(o.r); c.z -= l * Math.sin(o.r); placer(c); choisir(c.id); cadrer(); sauver(); };
+$('fCopie').onclick = () => { const { id, ...o } = item(choisi); if (enAR()) return ajouter(o.type, o, true); const c = creer(o.type, o), l = o.w / 100; c.x += l * Math.cos(o.r); c.z -= l * Math.sin(o.r); placer(c); choisir(c.id); cadrer(); sauver(); };
 $('cFermer').onclick = () => { $('catalogue').hidden = true; gabarit = null; }; $('bAnnuler').onclick = annuler; $('bQuitter').onclick = () => session?.end();
 let rayonActif = 0;
 function ouvrirCatalogue(G = null) {
@@ -520,7 +588,7 @@ taille(); toutRefaire(); cadrer(); lireLien();
 const monde = V(), oeil = V();
 rendu.setAnimationLoop((t, frame) => {
   if (enAR()) { if (frame) imageAR(frame); oeil.copy(camPos); } else { controles.update(); oeil.copy(camera.position); }
-  for (const s of etiquettes) { const h = borne(s.getWorldPosition(monde).distanceTo(oeil) * (enAR() ? .045 : .036), [.02, .6]); s.scale.set(h * s.userData.ratio, h, 1); }
+  for (const s of etiquettes) { const h = borne(s.getWorldPosition(monde).distanceTo(oeil) * (enAR() ? .045 : .036), [.02, .6]); s.scale.set(h * s.userData.ratio, h, 1); s.material.rotation = enAR() ? roulis : 0; }
   rendu.render(scene, enAR() ? camAR : camera);
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
