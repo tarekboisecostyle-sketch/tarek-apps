@@ -126,6 +126,7 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
 </div>
 <div id="msg" role="status" hidden></div>
 
+<script src="../bes-noms.js"></script>
 <script src="../bes-outillage.js"></script>
 <script>
 'use strict';
@@ -177,10 +178,11 @@ function afficher() {
       { t: q, c: 'n' }, [d.destination, d.detail, d.bs, d.fournisseur, d.bl, d.note].filter(Boolean).join(' · ')]); }));
   if (!S.saisies.length) $('t-saisies').append(ligne(['', 'Aucune saisie pour le moment']));
 }
+const noms = BESNoms.brancher(document.querySelector('form[data-type=sortie]').personne, () => S);
 async function charger() {
   const { data, error } = await sb.rpc('bes_stock_lire');
   if (error) throw error;
-  S = data; $('n-comptage').hidden = !S.comptage; afficher();
+  S = data; noms.sync(); $('n-comptage').hidden = !S.comptage; afficher();
 }
 // Lignes d'un bon : un produit par ligne
 const trouver = t => { t = t.trim().toLowerCase(); return S.produits.find(x => libelle(x).toLowerCase() === t || x.ref.toLowerCase() === t); };

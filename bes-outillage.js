@@ -23,7 +23,7 @@
     if (el.dataset.ot) { el.dispatchEvent(new Event('ot-charger')); return; }
     el.dataset.ot = '1'; el.classList.add('ot');
     let S = { lignes: [], personnes: [], outils: [] };
-    el.innerHTML = `<form><label>Personne<input name="personne" list="ot-dp" required maxlength="60" autocomplete="off"></label>
+    el.innerHTML = `<form><label>Personne<input name="personne" required maxlength="60" autocomplete="off"></label>
 <label>Outil<input name="outil" list="ot-do" required maxlength="80" autocomplete="off" placeholder="Visseuse, vibreuse…"></label>
 <label>Marque ou N° (facultatif)<input name="numero" maxlength="40" autocomplete="off"></label>
 <label>Quantité<input name="qty" type="number" min="1" step="any" value="1" required></label>
@@ -32,9 +32,10 @@
 <label>Remarque<input name="note" maxlength="200" autocomplete="off"></label>
 <div class="fin"><button class="p">Donner l’outil</button></div></form>
 <div class="bar"><input type="search" placeholder="Chercher une personne ou un outil" aria-label="Chercher une personne ou un outil"><select aria-label="Afficher"><option value="0">Outils non rendus</option><option value="1">Outils rendus</option></select></div>
-<div class="l"></div><datalist id="ot-dp"></datalist><datalist id="ot-do"></datalist>`;
+<div class="l"></div><datalist id="ot-do"></datalist>`;
     const f = el.querySelector('form'), q = el.querySelector('[type=search]'), etat = el.querySelector('select'), box = el.querySelector('.l');
     f.date.value = jour();
+    const noms = BESNoms.brancher(f.personne, () => S);
 
     function dessiner() {
       const t = q.value.trim().toLowerCase(), rendus = etat.value === '1';
@@ -50,7 +51,7 @@
     async function charger() {
       S = await rpc('bes_outillage_lire', {});
       const mettre = (id, L) => el.querySelector(id).replaceChildren(...L.map(v => new Option('', v)));
-      mettre('#ot-dp', S.personnes); mettre('#ot-do', S.outils); dessiner();
+      noms.sync(); mettre('#ot-do', S.outils); dessiner();
     }
     const essayer = async (b, faire, texte) => {
       b.disabled = true;

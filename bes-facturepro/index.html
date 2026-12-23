@@ -9849,7 +9849,7 @@ window.nav=function(page){ const r=_n.apply(this,arguments);
 .pv-g summary{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:12px 16px;cursor:pointer;} .pv-g summary b{font-size:15.5px;flex:1 1 180px;} .pv-g summary span{color:var(--muted);font-size:13.5px;}
 .pv-g summary::before{content:'';width:7px;height:7px;border:solid #56606d;border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none;} .pv-g[open] summary::before{transform:rotate(45deg);}
 .pv-g .tb,.pv-l{overflow-x:auto;} .pv-g table,.pv-l table{width:100%;border-collapse:collapse;} .pv-g td.n,.pv-g th.n,.pv-l td.n,.pv-l th.n{text-align:right;white-space:nowrap;}
-.pv-g tr.sg td{background:#f4f6f8;font-weight:600;} .pv-v{padding:34px 16px;text-align:center;color:var(--muted);}
+.pv-g .d{white-space:nowrap;width:1%;} @media(max-width:600px){.pv-g table{min-width:0;font-size:12px;} .pv-g th,.pv-g td{padding:8px 4px!important;} .pv-g th.n{white-space:normal!important;}} .pv-g tr.sg td{background:#f4f6f8;font-weight:600;} .pv-v{padding:34px 16px;text-align:center;color:var(--muted);}
 </style>
 <script>
 /* PRÉLÈVEMENTS — qui a pris quoi, combien, pour quel chantier. Lit et écrit D.sorties (mêmes données que Stock > Sorties). */
@@ -9871,13 +9871,13 @@ function lignes(sauf){
 const somme=L=>L.reduce((t,s)=>t+val(s),0);
 const parCle=(L,f)=>{ const g=new Map(); L.forEach(s=>{ const k=f(s); g.has(k)?g.get(k).push(s):g.set(k,[s]); }); return [...g].sort((a,b)=>(a[0]===SANS_P||a[0]===SANS_C)-(b[0]===SANS_P||b[0]===SANS_C)||a[0].localeCompare(b[0])); };
 const nbP=L=>L.length+' ligne'+(L.length>1?'s':'');
-// groupe principal -> sous-groupes -> articles cumulés
+// groupe principal -> sous-groupes -> articles cumulés par jour
 function corpsGroupe(L,prix){
   const f=vue==='personne'?ou:qui;
-  return parCle(L,f).map(([k,R])=>'<tr class="sg"><td>'+h(k)+'</td><td class="n"></td>'+(prix?'<td class="n">'+fmt(somme(R))+'</td>':'')+'</tr>'+
-    parCle(R,s=>s.produitRef||s.produitDes).map(([,A])=>'<tr><td>'+h(prod(A[0]).des||A[0].produitDes||A[0].produitRef)+'</td><td class="n">'+q(A.reduce((t,s)=>t+num(s.qty),0))+' '+h(prod(A[0]).unit||'')+'</td>'+(prix?'<td class="n">'+fmt(somme(A))+'</td>':'')+'</tr>').join('')).join('');
+  return parCle(L,f).map(([k,R])=>'<tr class="sg"><td colspan="2">'+h(k)+'</td><td class="n"></td>'+(prix?'<td class="n">'+fmt(somme(R))+'</td>':'')+'</tr>'+
+    parCle(R,s=>(s.date||'')+'|'+(s.produitRef||s.produitDes)).map(([,A])=>'<tr><td class="d">'+h(A[0].date?dFrS(A[0].date):'')+'</td><td>'+h(prod(A[0]).des||A[0].produitDes||A[0].produitRef)+'</td><td class="n">'+q(A.reduce((t,s)=>t+num(s.qty),0))+' '+h(prod(A[0]).unit||'')+'</td>'+(prix?'<td class="n">'+fmt(somme(A))+'</td>':'')+'</tr>').join('')).join('');
 }
-const tete=prix=>'<thead><tr><th>'+(vue==='personne'?'Chantier et articles':'Personne et articles')+'</th><th class="n">Quantité</th>'+(prix?'<th class="n">Valeur TTC</th>':'')+'</tr></thead>';
+const tete=prix=>'<thead><tr><th class="d">Date</th><th>'+(vue==='personne'?'Chantier et articles':'Personne et articles')+'</th><th class="n">Quantité</th>'+(prix?'<th class="n">Valeur TTC</th>':'')+'</tr></thead>';
 const parDate=L=>L.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||num(b.id)-num(a.id));
 function choix(id,L,f,titre){
   const a=v(id), K=parCle(L,f).map(x=>x[0]); if(a&&!K.includes(a)) K.unshift(a);
@@ -9937,13 +9937,13 @@ function choisirImpression(k){
   };
 }
 window.htmlPrelevements=function(L,k,prix,sign){
-  const du=v('pv-du'), au=v('pv-au'), n=prix?3:2;
+  const du=v('pv-du'), au=v('pv-au'), n=prix?4:3;
   const filtres=[v('pv-p'),v('pv-c')].filter(x=>x&&x!==k), titre='Prélèvements de marchandise';
   let t;
   if(vue==='detail') t='<table><thead><tr><th>Date</th><th>Personne</th><th>Chantier</th><th>Article</th><th class="n">Quantité</th>'+(prix?'<th class="n">Valeur TTC</th>':'')+'<th>N° BS</th></tr></thead><tbody>'+parDate(L).reverse().map(s=>'<tr><td>'+h(dFrS(s.date))+'</td><td>'+h(qui(s))+'</td><td>'+h(ou(s))+'</td><td>'+h(s.produitDes||prod(s).des||s.produitRef)+'</td><td class="n">'+q(s.qty)+' '+h(prod(s).unit||'')+'</td>'+(prix?'<td class="n">'+fmt(val(s))+'</td>':'')+'<td>'+h(s.bs||'')+'</td></tr>').join('')+(prix?'<tr class="tot"><td colspan="5">TOTAL</td><td class="n">'+fmt(somme(L))+'</td><td></td></tr>':'')+'</tbody></table>';
-  else t='<table>'+tete(prix)+'<tbody>'+parCle(L,vue==='personne'?qui:ou).map(([g,R])=>'<tr class="gr"><td colspan="'+n+'">'+h(g)+(prix?' : '+fmt(somme(R)):'')+'</td></tr>'+corpsGroupe(R,prix)).join('')+(prix?'<tr class="tot"><td>TOTAL</td><td></td><td class="n">'+fmt(somme(L))+'</td></tr>':'')+'</tbody></table>';
+  else t='<table>'+tete(prix)+'<tbody>'+parCle(L,vue==='personne'?qui:ou).map(([g,R])=>'<tr class="gr"><td colspan="'+n+'">'+h(g)+(prix?' : '+fmt(somme(R)):'')+'</td></tr>'+corpsGroupe(R,prix)).join('')+(prix?'<tr class="tot"><td colspan="2">TOTAL</td><td></td><td class="n">'+fmt(somme(L))+'</td></tr>':'')+'</tbody></table>';
   const per=(du?'du '+dFrS(du)+' ':'')+(au?'au '+dFrS(au):'');
-  return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+titre+' BES</title><style>@page{size:A4 portrait;margin:12mm 12mm 14mm}*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font:11.5px Arial,sans-serif;color:#1a1a1a;margin:0}header{display:flex;align-items:center;gap:12px;border-bottom:2px solid #2E5A8E;padding-bottom:9px;margin-bottom:12px}header img{height:58px}header div:last-child{margin-left:auto;text-align:right}h1{font-size:18px;margin:0 0 3px;color:#2E5A8E}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{break-inside:avoid}th{background:#2E5A8E;color:#fff;text-align:left;padding:6px 7px;border:1px solid #1e3a5e}td{border:1px solid #bbb;padding:5px 7px}.n{text-align:right;white-space:nowrap}tr.gr td{background:#CFE2F3;font-weight:700;font-size:13px}tr.sg td{background:#f5f5f5;font-weight:700}tr.tot td{background:#D6EAF8;font-weight:700}.sig{display:flex;gap:20px;margin-top:22px;break-inside:avoid}.sig div{flex:1;border:1px solid #bbb;height:88px;padding:7px}</style></head><body><header><img src="'+BES_LOGO_SOR+'" alt="BES"><div><b style="font-size:15px">'+h((D.params||{}).nom||'BOIS ECO-STYLE SARL.AU')+'</b></div><div><h1>'+titre+'</h1>'+[k,...filtres].filter(Boolean).map(h).join(' / ')+(k||filtres.length?'<br>':'')+(per?per+'<br>':'')+'Édité le '+new Date().toLocaleDateString('fr-FR')+(prix?', montants en MAD TTC':'')+'</div></header>'+t+(sign?'<div class="sig"><div>Remis par</div><div>Reçu par</div></div>':'')+'</body></html>';
+  return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+titre+' BES</title><style>@page{size:A4 portrait;margin:12mm 12mm 14mm}*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font:11.5px Arial,sans-serif;color:#1a1a1a;margin:0}header{display:flex;align-items:center;gap:12px;border-bottom:2px solid #2E5A8E;padding-bottom:9px;margin-bottom:12px}header img{height:58px}header div:last-child{margin-left:auto;text-align:right}h1{font-size:18px;margin:0 0 3px;color:#2E5A8E}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{break-inside:avoid}th{background:#2E5A8E;color:#fff;text-align:left;padding:6px 7px;border:1px solid #1e3a5e}td{border:1px solid #bbb;padding:5px 7px}.n{text-align:right;white-space:nowrap}.d{white-space:nowrap;width:1%}tr.gr td{background:#CFE2F3;font-weight:700;font-size:13px}tr.sg td{background:#f5f5f5;font-weight:700}tr.tot td{background:#D6EAF8;font-weight:700}.sig{display:flex;gap:20px;margin-top:22px;break-inside:avoid}.sig div{flex:1;border:1px solid #bbb;height:88px;padding:7px}</style></head><body><header><img src="'+BES_LOGO_SOR+'" alt="BES"><div><b style="font-size:15px">'+h((D.params||{}).nom||'BOIS ECO-STYLE SARL.AU')+'</b></div><div><h1>'+titre+'</h1>'+[k,...filtres].filter(Boolean).map(h).join(' / ')+(k||filtres.length?'<br>':'')+(per?per+'<br>':'')+'Édité le '+new Date().toLocaleDateString('fr-FR')+(prix?', montants en MAD TTC':'')+'</div></header>'+t+(sign?'<div class="sig"><div>Remis par</div><div>Reçu par</div></div>':'')+'</body></html>';
 };
 
 // Saisie : la fenêtre des sorties, avec personne et chantier obligatoires
@@ -9958,7 +9958,7 @@ const _cl=window.closeModal; window.closeModal=function(id){ if(id==='modal-sort
 const _tg=window.toggleDestDetail; window.toggleDestDetail=function(){ const r=_tg.apply(this,arguments); if(mode) $('so-pers-wrap').style.display='flex'; return r; };
 const _sv=window.saveSortieGroupe; window.saveSortieGroupe=function(){
   if(mode&&!v('sortie-edit-id')){
-    if(!v('so-pers').trim()){ notify('Écris le nom de la personne qui a pris la marchandise','err'); $('so-pers').focus(); return; }
+    if(!v('so-pers').trim()){ notify('Écris le nom de la personne qui a pris la marchandise','err'); ($('so-pers').style.display==='none'?$('so-pers').previousElementSibling:$('so-pers')).focus(); return; }
     if(v('so-dest')==='Chantier'&&!v('so-detail').trim()){ notify('Écris le nom du chantier','err'); $('so-detail').focus(); return; }
   }
   return _sv.apply(this,arguments);
@@ -10054,8 +10054,14 @@ const _n=window.nav; window.nav=function(page){ const r=_n.apply(this,arguments)
   return r; };
 })();
 </script>
+<script src="../bes-noms.js"></script>
 <script src="../bes-outillage.js"></script>
 <script>
+/* Sorties : « Pris par » se choisit dans la liste des personnes (../bes-noms.js) */
+(function(){
+const noms=BESNoms.brancher(document.getElementById('so-pers'),()=>({chefs:D.chefs||[],personnes:(D.sorties||[]).filter(s=>s.typeMvt!=='AJUSTEMENT_INV'&&s.destination!=='Autres').map(personneDe)}));
+['openSortieModal','openSortieEditModal','dupliquerSortie','nouveauPrelevement'].forEach(n=>{ const f=window[n]; window[n]=function(){ const r=f.apply(this,arguments); noms.sync(); return r; }; });
+})();
 /* OUTILLAGE — qui a quel outil (écran partagé avec bes-stock : ../bes-outillage.js) */
 (function(){
 async function rpc(nom,args){

@@ -1,0 +1,49 @@
+/* NOMS BES — choisir une personne dans une liste, pour ne pas écrire le même nom de deux façons.
+   BESNoms.brancher(champ, lire) ajoute une liste avant le champ texte ; lire() renvoie { chefs:[…], personnes:[…] }.
+   Le champ garde la valeur : appeler .sync() sur le retour après l'avoir changée par le code. */
+(function () {
+  'use strict';
+  const NOUVEAU = '\u0001';
+  const norm = t => {
+    t = String(t || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    const p = t.split(/\s+(?:ET|&|\+|\/|و)\s+|\s*[,&+\/]\s*/).filter(Boolean);
+    return p.length > 1 ? p.sort().join(' & ') : t;
+  };
+  // Même nom écrit autrement : SAIDE / SAID, ABDERAZAQ / ABDERRAZAK
+  const cle = t => norm(t).normalize('NFD').replace(/[^A-Z&\u0621-\u064A]/g, '').replace(/Q/g, 'K').replace(/OU/g, 'U').replace(/(.)\1+/g, '$1').replace(/[EH]$/, '');
+  // Une seule lettre de différence : on demande avant d'ajouter un nouveau nom
+  function proche(a, b) {
+    a = cle(a); b = cle(b); if (a === b) return true;
+    if (Math.min(a.length, b.length) < 3 || Math.abs(a.length - b.length) > 1) return false;
+    let i = 0, j = 0; while (i < a.length && a[i] === b[i]) i++;
+    while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+    return Math.max(a.length, b.length) - i - j <= 1;
+  }
+  function liste(o) {
+    const chefs = [...new Set((o.chefs || []).map(norm).filter(Boolean))], pris = new Set(chefs.map(cle));
+    return [...new Set(chefs.concat((o.personnes || []).map(norm).filter(n => n && !pris.has(cle(n)))))].sort((a, b) => a.localeCompare(b));
+  }
+  function brancher(champ, lire) {
+    const sel = document.createElement('select'), oblige = champ.required;
+    sel.setAttribute('aria-label', 'Personne'); champ.removeAttribute('list'); champ.before(sel);
+    champ.placeholder = 'Nom de la nouvelle personne'; champ.setAttribute('aria-label', 'Nom de la nouvelle personne'); champ.style.marginTop = '6px';
+    const montrer = oui => { champ.style.display = oui ? '' : 'none'; champ.required = oui && oblige; };
+    function sync() {
+      const L = liste(lire()), n = norm(champ.value), connu = L.includes(n), ecrit = !connu && (n || (sel.value === NOUVEAU && document.activeElement === champ));
+      sel.replaceChildren(new Option('Choisir une personne', ''), ...L.map(x => new Option(x, x)), new Option('Autre personne…', NOUVEAU));
+      sel.value = connu ? n : ecrit ? NOUVEAU : ''; sel.required = oblige; montrer(!!ecrit);
+    }
+    sel.addEventListener('change', () => {
+      const autre = sel.value === NOUVEAU; champ.value = autre ? '' : sel.value; montrer(autre); if (autre) champ.focus();
+    });
+    champ.addEventListener('change', () => {
+      const n = norm(champ.value); if (!n) return;
+      const L = liste(lire()), m = L.includes(n) ? n : L.find(x => cle(x) === cle(n)) || L.find(x => proche(x, n));
+      if (m && (m === n || confirm('« ' + n + ' » ressemble à « ' + m + ' », déjà dans la liste.\n\nOK : c’est la même personne (' + m + ').\nAnnuler : c’est une autre personne.'))) { champ.value = m; sync(); }
+    });
+    if (champ.form) champ.form.addEventListener('reset', () => setTimeout(sync));
+    sync();
+    return { sync };
+  }
+  window.BESNoms = { brancher, liste, norm };
+})();
