@@ -1206,6 +1206,11 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
         <option value="Autres">Autres</option>
       </select>
     </div>
+    <div class="fg" id="so-liste-wrap">
+      <label for="so-liste">Nom écrit sur la liste papier (facultatif)</label>
+      <input id="so-liste" list="liste-datalist" maxlength="75" autocomplete="off" placeholder="Exemple : Porte Hamid">
+      <datalist id="liste-datalist"></datalist>
+    </div>
     <div class="fg" id="so-detail-wrap">
       <label id="so-detail-lbl">Nom du chantier (optionnel)</label>
       <input id="so-detail" placeholder="Ex: Chantier Hay Riad…" list="chantier-datalist" onchange="soAutoChef()">
@@ -4452,6 +4457,7 @@ function toggleDestDetail(){
   if(dest==='Chantier'){lbl.textContent='Nom du chantier (optionnel)';wrap.style.display='flex';}
   else if(dest==='Atelier'){lbl.textContent="Nom de l\'atelier (optionnel)";wrap.style.display='flex';}
   else{wrap.style.display='none';}
+  document.getElementById('so-liste-wrap').style.display=dest==='Chantier'?'flex':'none';
   ['so-chef-wrap','so-pers-wrap'].forEach(id=>{const w=document.getElementById(id); if(w) w.style.display=(dest==='Autres'?'none':'flex');});
 }
 
@@ -4497,7 +4503,8 @@ function addSortieLigne(){sortieLignes.push({pi:-1,qty:1});renderSortieLignes();
 function saveSortieGroupe(){
   const date=document.getElementById('so-date').value;
   const dest=document.getElementById('so-dest').value;
-  const detail=document.getElementById('so-detail').value;
+  const nomListe=dest==='Chantier'?document.getElementById('so-liste').value.trim():'';
+  const detail=document.getElementById('so-detail').value||nomListe;
   const note=document.getElementById('so-note').value;
   const chef=((document.getElementById('so-chef')||{}).value||'').trim();
   const personne=((document.getElementById('so-pers')||{}).value||'').trim();
@@ -4535,9 +4542,11 @@ function saveSortieGroupe(){
     old.qty = l.qty;
     old.pmpSortie = nouveauProduit.pmp || nouveauProduit.pu || 0;
     old.destination = dest;
+    if(old.chantierId && sorNormCh(detail)!==sorNormCh(chantierDe(old))){ delete old.chantierId; delete old.chantierNom; }  // chantier corrigé : ancien lien retiré
     old.detail = detail;
     old.note = note;
     old.personne = personne;
+    if(nomListe) old.nomListe = nomListe; else delete old.nomListe;
     if(chef) old.chef = chef; else delete old.chef;
     // Gérer le N° BS : si l'utilisateur l'a modifié, on update
     if(bsManuel){
@@ -4582,7 +4591,7 @@ function saveSortieGroupe(){
       id:Date.now()+i,
       date, produitRef:prod.ref, produitDes:prod.des, produitIdx:idx,
       qty:l.qty, pmpSortie,
-      destination:dest, detail, note, personne, ...(chef?{chef}:{}),
+      destination:dest, detail, note, personne, ...(nomListe?{nomListe}:{}), ...(chef?{chef}:{}),
       bs, bsAuto
     });
     D.stock[idx].qty=(D.stock[idx].qty||0)-l.qty; // stock négatif autorisé
@@ -9869,15 +9878,35 @@ const tous=()=>(D.sorties||[]).filter(s=>s.typeMvt!=='AJUSTEMENT_INV');
 const v=id=>($(id)||{}).value||'';
 function lignes(sauf){
   const du=v('pv-du'), au=v('pv-au'), p=sauf==='p'?'':v('pv-p'), c=sauf==='c'?'':v('pv-c'), t=v('pv-q').toLowerCase().trim();
-  return tous().filter(s=>(!du||(s.date||'')>=du)&&(!au||(s.date||'')<=au)&&(!p||qui(s)===p)&&(!c||ou(s)===c)&&(!t||((s.produitDes||'')+' '+(s.produitRef||'')+' '+(s.bs||'')+' '+(s.note||'')).toLowerCase().includes(t)));
+  return tous().filter(s=>(!du||(s.date||'')>=du)&&(!au||(s.date||'')<=au)&&(!p||qui(s)===p)&&(!c||ou(s)===c)&&(!t||((s.produitDes||'')+' '+(s.produitRef||'')+' '+(s.bs||'')+' '+(s.nomListe||'')+' '+(s.note||'')).toLowerCase().includes(t)));
 }
 const somme=L=>L.reduce((t,s)=>t+val(s),0);
 const parCle=(L,f)=>{ const g=new Map(); L.forEach(s=>{ const k=f(s); g.has(k)?g.get(k).push(s):g.set(k,[s]); }); return [...g].sort((a,b)=>(a[0]===SANS_P||a[0]===SANS_C)-(b[0]===SANS_P||b[0]===SANS_C)||a[0].localeCompare(b[0])); };
 const nbP=L=>L.length+' ligne'+(L.length>1?'s':'');
+// Nom de la liste papier : affiché avec le chantier ; « à lier » tant qu'aucun chantier de l'application n'est choisi
+const aLier=s=>!!s.nomListe&&!s.chantierId&&ou(s)===sorNormCh(s.nomListe)&&!(D.chantiers||[]).some(c=>sorNormCh(c.nom)===ou(s));
+const papier=R=>{ const N=[...new Set(R.filter(s=>s.nomListe&&!aLier(s)).map(s=>s.nomListe))]; return N.length?'<br><small style="font-weight:400;">Liste papier : '+N.map(h).join(', ')+'</small>':''; };
+function lierChantier(nom){
+  const k=sorNormCh(nom), L=tous().filter(s=>aLier(s)&&sorNormCh(s.nomListe)===k); if(!L.length) return;
+  const C=(D.chantiers||[]).filter(c=>c.nom&&!c.archive&&c.statut!=='termine').sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{numeric:true}));
+  let ov=$('modal-lier'); if(ov) ov.remove();
+  ov=document.createElement('div'); ov.className='modal-overlay open'; ov.id='modal-lier';
+  ov.innerHTML='<div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="li-t"><div class="modal-hdr"><div class="modal-title" id="li-t">Lier à un chantier</div><button class="modal-close" data-f aria-label="Fermer">&times;</button></div><div class="is-m" style="display:block;"><p style="margin:0 0 12px;">Liste papier : <b>'+h(L[0].nomListe)+'</b>, '+nbP(L)+'</p><div class="fg"><label for="li-c">Chantier dans l’application</label><select id="li-c"><option value="">Choisir un chantier</option>'+C.map(c=>'<option value="'+h(c.id)+'">'+h(c.nom+(c.clientNom?' ('+c.clientNom+')':''))+'</option>').join('')+'</select></div></div><div class="modal-foot"><button class="btn btn-outline" data-f>Annuler</button><button class="btn btn-primary" id="li-ok">Lier</button></div></div>';
+  document.body.appendChild(ov);
+  ov.onclick=e=>{
+    if(e.target===ov||e.target.closest('[data-f]')){ ov.remove(); return; }
+    if(e.target.id!=='li-ok') return;
+    const c=C.find(x=>String(x.id)===$('li-c').value); if(!c){ notify('Choisis un chantier','err'); return; }
+    // relire D.sorties : une synchronisation a pu passer pendant que la fenêtre était ouverte
+    const M=tous().filter(s=>aLier(s)&&sorNormCh(s.nomListe)===k);
+    M.forEach(s=>{ s.detail=s.personne!=null?c.nom:personneDe(s)+' — '+c.nom; s.chantierId=c.id; s.chantierNom=c.nom; });
+    save(); ov.remove(); rendre(); notify(nbP(M)+' : lié à '+c.nom,'ok');
+  };
+}
 // groupe principal -> sous-groupes -> articles cumulés par jour
 function corpsGroupe(L,prix){
   const f=vue==='personne'?ou:qui;
-  return parCle(L,f).map(([k,R])=>'<tr class="sg"><td colspan="2">'+h(k)+'</td><td class="n"></td>'+(prix?'<td class="n">'+fmt(somme(R))+'</td>':'')+'</tr>'+
+  return parCle(L,f).map(([k,R])=>'<tr class="sg"><td colspan="2">'+h(k)+papier(R)+'</td><td class="n"></td>'+(prix?'<td class="n">'+fmt(somme(R))+'</td>':'')+'</tr>'+
     parCle(R,s=>(s.date||'')+'|'+(s.produitRef||s.produitDes)).map(([,A])=>'<tr><td class="d">'+h(A[0].date?dFrS(A[0].date):'')+'</td><td>'+h(prod(A[0]).des||A[0].produitDes||A[0].produitRef)+'</td><td class="n">'+q(A.reduce((t,s)=>t+num(s.qty),0))+' '+h(prod(A[0]).unit||'')+'</td>'+(prix?'<td class="n">'+fmt(somme(A))+'</td>':'')+'</tr>').join('')).join('');
 }
 // Outils non rendus : lus dans la liste Outillage, réunis avec la marchandise
@@ -9919,6 +9948,7 @@ function squelette(){
   $('pv-corps').addEventListener('click',e=>{
     const b=e.target.closest('button[data-a]'); if(!b) return;
     e.preventDefault();
+    if(b.dataset.a==='lier'){ lierChantier(b.dataset.k); return; }
     if(b.dataset.a==='impr'){ choisirImpression(b.dataset.k); return; }
     const i=D.sorties.findIndex(s=>String(s.id)===b.dataset.id&&String(s.produitRef)===b.dataset.r); if(i<0) return;
     mode=false; b.dataset.a==='mod'?openSortieEditModal(i):delSortie(i);
@@ -9935,11 +9965,11 @@ function rendre(){
   if(vue==='detail'){
     box.innerHTML='<div class="card pv-l"><table><thead><tr><th>Date</th><th>Personne</th><th>Chantier</th><th>Article</th><th class="n">Quantité</th><th class="n">Valeur TTC</th><th>N° BS</th><th></th></tr></thead><tbody>'+parDate(L).map(s=>{
       const d=' data-id="'+h(s.id)+'" data-r="'+h(s.produitRef)+'"';
-      return '<tr><td>'+h(dFrS(s.date))+'</td><td>'+h(qui(s))+'</td><td>'+h(ou(s))+'</td><td>'+h(s.produitDes||prod(s).des||s.produitRef)+(s.note?'<br><small style="color:var(--muted);">'+h(s.note)+'</small>':'')+'</td><td class="n">'+q(s.qty)+' '+h(prod(s).unit||'')+'</td><td class="n">'+fmt(val(s))+'</td><td>'+h(s.bs||'')+'</td><td style="white-space:nowrap;"><button class="btn-ghost" data-a="mod"'+d+'>Modifier</button> <button class="btn-ghost" style="color:var(--red);" data-a="sup"'+d+'>Supprimer</button></td></tr>'; }).join('')+'</tbody></table></div>';
+      return '<tr><td>'+h(dFrS(s.date))+'</td><td>'+h(qui(s))+'</td><td>'+h(ou(s))+papier([s])+'</td><td>'+h(s.produitDes||prod(s).des||s.produitRef)+(s.note?'<br><small style="color:var(--muted);">'+h(s.note)+'</small>':'')+'</td><td class="n">'+q(s.qty)+' '+h(prod(s).unit||'')+'</td><td class="n">'+fmt(val(s))+'</td><td>'+h(s.bs||'')+'</td><td style="white-space:nowrap;"><button class="btn-ghost" data-a="mod"'+d+'>Modifier</button> <button class="btn-ghost" style="color:var(--red);" data-a="sup"'+d+'>Supprimer</button></td></tr>'; }).join('')+'</tbody></table></div>';
     return;
   }
   const G=groupes(L);
-  box.innerHTML=G.map(([k,R])=>'<details class="pv-g" data-k="'+h(k)+'"'+(G.length===1||ouverts.has(k)?' open':'')+'><summary><b>'+h(k)+'</b><span>'+(vue==='personne'?new Set(R.map(ou)).size+' chantier(s)':new Set(R.map(qui)).size+' personne(s)')+', '+nbP(R)+(outils(k).length?', '+nbO(outils(k)):'')+'</span><span>'+fmt(somme(R))+' TTC</span><button type="button" class="btn btn-outline btn-sm" data-a="impr" data-k="'+h(k)+'">Imprimer</button></summary><div class="tb"><table>'+tete(true)+'<tbody>'+corpsGroupe(R,true)+corpsOutils(k,true)+'</tbody></table></div></details>').join('');
+  box.innerHTML=G.map(([k,R])=>'<details class="pv-g" data-k="'+h(k)+'"'+(G.length===1||ouverts.has(k)?' open':'')+'><summary><b>'+h(k)+'</b><span>'+(vue==='personne'?new Set(R.map(ou)).size+' chantier(s)':new Set(R.map(qui)).size+' personne(s)')+', '+nbP(R)+(outils(k).length?', '+nbO(outils(k)):'')+'</span><span>'+fmt(somme(R))+' TTC</span>'+(vue==='chantier'&&R.some(aLier)?'<button type="button" class="btn btn-primary btn-sm" data-a="lier" data-k="'+h(k)+'">Lier à un chantier</button>':'')+'<button type="button" class="btn btn-outline btn-sm" data-a="impr" data-k="'+h(k)+'">Imprimer</button></summary><div class="tb"><table>'+tete(true)+'<tbody>'+corpsGroupe(R,true)+corpsOutils(k,true)+'</tbody></table></div></details>').join('');
 }
 window.renderPrelevements=rendre;
 
@@ -9981,7 +10011,7 @@ const _tg=window.toggleDestDetail; window.toggleDestDetail=function(){ const r=_
 const _sv=window.saveSortieGroupe; window.saveSortieGroupe=function(){
   if(mode&&!v('sortie-edit-id')){
     if(!v('so-pers').trim()){ notify('Écris le nom de la personne qui a pris la marchandise','err'); ($('so-pers').style.display==='none'?$('so-pers').previousElementSibling:$('so-pers')).focus(); return; }
-    if(v('so-dest')==='Chantier'&&!v('so-detail').trim()){ notify('Écris le nom du chantier','err'); $('so-detail').focus(); return; }
+    if(v('so-dest')==='Chantier'&&!v('so-detail').trim()&&!v('so-liste').trim()){ notify('Écris le nom du chantier','err'); $('so-detail').focus(); return; }
   }
   return _sv.apply(this,arguments);
 };
@@ -10082,7 +10112,12 @@ const _n=window.nav; window.nav=function(page){ const r=_n.apply(this,arguments)
 /* Sorties : « Pris par » se choisit dans la liste des personnes (../bes-noms.js) */
 (function(){
 const noms=BESNoms.brancher(document.getElementById('so-pers'),()=>({chefs:D.chefs||[],personnes:(D.sorties||[]).filter(s=>s.typeMvt!=='AJUSTEMENT_INV'&&s.destination!=='Autres').map(personneDe)}));
-['openSortieModal','openSortieEditModal','dupliquerSortie','nouveauPrelevement'].forEach(n=>{ const f=window[n]; window[n]=function(){ const r=f.apply(this,arguments); noms.sync(); return r; }; });
+const sl=document.getElementById('so-liste'), sd=document.getElementById('so-detail');
+const liens=()=>{ const m=new Map(); (D.sorties||[]).forEach(s=>{ const k=BESNoms.plat(s.nomListe), c=chantierDe(s); if(k&&c&&BESNoms.plat(c)!==k&&!m.has(k)) m.set(k,{n:s.nomListe,c}); }); return [...m.values()]; };
+BESNoms.brancherListe(sl,sd,liens,()=>soAutoChef());
+['openSortieModal','openSortieEditModal','dupliquerSortie','nouveauPrelevement'].forEach(n=>{ const f=window[n]; window[n]=function(i){ const r=f.apply(this,arguments); noms.sync();
+  if(n!=='nouveauPrelevement') sl.value=n==='openSortieModal'?'':((D.sorties[i]||{}).nomListe||'');
+  document.getElementById('liste-datalist').replaceChildren(...liens().map(l=>new Option(l.c,l.n))); return r; }; });
 })();
 /* OUTILLAGE — qui a quel outil (écran partagé avec bes-stock : ../bes-outillage.js) */
 (function(){

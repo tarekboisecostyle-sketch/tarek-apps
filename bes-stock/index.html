@@ -101,7 +101,8 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
   <label>Date<input name="date" type="date" required></label>
   <label>Destination<select name="destination"><option>Atelier</option><option>Chantier</option></select></label>
   <label>Pris par (personne)<input name="personne" required maxlength="40"></label>
-  <label>Chantier (vide si atelier)<input name="chantier" maxlength="75"></label>
+  <label>Nom du chantier écrit sur la liste papier<input name="nomListe" list="d-liste" maxlength="75" autocomplete="off" placeholder="Exemple : Porte Hamid"></label>
+  <label>Chantier dans l’application<input name="chantier" maxlength="75"></label>
   <label>N° du bon de sortie (vide = automatique)<input name="bs" maxlength="30"></label>
   <label>Remarque<input name="note" maxlength="180"></label>
   <div class="large lignes" role="group" aria-label="Produits du bon"></div>
@@ -122,7 +123,7 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
 
 <section class="carte" data-p="saisies"><div class="tab"><table><thead><tr><th>Date</th><th>Type</th><th>Produit</th><th class="n">Quantité</th><th>Détail</th></tr></thead><tbody id="t-saisies"></tbody></table></div></section>
 </main>
-<datalist id="d-prod"></datalist><datalist id="d-four"></datalist>
+<datalist id="d-prod"></datalist><datalist id="d-four"></datalist><datalist id="d-liste"></datalist>
 </div>
 <div id="msg" role="status" hidden></div>
 
@@ -175,16 +176,17 @@ function afficher() {
   $('t-saisies').replaceChildren(...S.saisies.map(s => { const d = s.data;
     const q = s.type === 'comptage' ? nb(d.reel) + ' ' + (d.unit || '') : d.qty != null ? nb(d.qty) + ' ' + (d.unit || '') : '';
     return ligne([new Date(s.cree_le).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }), NOMS[s.type], d.ref + ' — ' + d.des,
-      { t: q, c: 'n' }, [d.destination, d.detail, d.bs, d.fournisseur, d.bl, d.note].filter(Boolean).join(' · ')]); }));
+      { t: q, c: 'n' }, [d.destination, d.detail, d.nomListe && !d.detail.endsWith(d.nomListe) && 'liste papier : ' + d.nomListe, d.bs, d.fournisseur, d.bl, d.note].filter(Boolean).join(' · ')]); }));
   if (!S.saisies.length) $('t-saisies').append(ligne(['', 'Aucune saisie pour le moment']));
 }
 const fSortie = document.querySelector('form[data-type=sortie]');
-const noms = BESNoms.brancher(fSortie.personne, () => S), chantiers = BESNoms.brancherChantier(fSortie.chantier, () => S);
-fSortie.addEventListener('change', e => { if (e.target.closest('label') === fSortie.chantier.closest('label') && fSortie.chantier.value) fSortie.destination.value = 'Chantier'; });
+const noms = BESNoms.brancher(fSortie.personne, () => S), chantiers = BESNoms.brancherChantier(fSortie.chantier, () => S, true);
+BESNoms.brancherListe(fSortie.nomListe, fSortie.chantier, () => S.liens || [], () => chantiers.sync());
+fSortie.addEventListener('change', e => { if (e.target.name !== 'destination' && (fSortie.chantier.value || fSortie.nomListe.value.trim())) fSortie.destination.value = 'Chantier'; });
 async function charger() {
   const { data, error } = await sb.rpc('bes_stock_lire');
   if (error) throw error;
-  S = data; noms.sync(); chantiers.sync(); $('n-comptage').hidden = !S.comptage; afficher();
+  S = data; noms.sync(); chantiers.sync(); $('d-liste').replaceChildren(...(S.liens || []).map(l => new Option(l.c, l.n))); $('n-comptage').hidden = !S.comptage; afficher();
 }
 // Lignes d'un bon : un produit par ligne
 const trouver = t => { t = t.trim().toLowerCase(); return S.produits.find(x => libelle(x).toLowerCase() === t || x.ref.toLowerCase() === t); };
@@ -239,9 +241,9 @@ document.querySelectorAll('form[data-type]').forEach(f => f.addEventListener('su
     d.ref = p.ref; delete d.prod;
   }
   if (type === 'sortie') { // même écriture que FacturePro : « Personne — Chantier »
-    const qui = d.personne.trim(), ch = d.chantier.trim();
+    d.nomListe = d.nomListe.trim(); const qui = d.personne.trim(), ch = d.chantier.trim() || d.nomListe;
     if (!qui) { dire('Écris le nom de la personne', true); return; }
-    if (d.destination === 'Chantier' && !ch) { dire('Écris le nom du chantier', true); return; }
+    if (d.destination === 'Chantier' && !ch) { dire('Écris le nom du chantier de la liste papier, ou choisis-le', true); return; }
     d.detail = qui.replace(/\s+[—–-]\s+/g, ' ') + (ch ? ' — ' + ch : ''); delete d.personne; delete d.chantier;
   }
   let lignes = null;

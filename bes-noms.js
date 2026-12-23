@@ -47,15 +47,16 @@
   }
   // Chantiers : mêmes noms que FacturePro. Pas de rapprochement automatique (« Roma 1 » et « Roma 2 » sont différents).
   const plat = t => String(t || '').replace(/\s+/g, ' ').trim().toUpperCase();
-  function brancherChantier(champ, lire) {
+  function brancherChantier(champ, lire, liste) { // liste : seulement les chantiers existants (le nom écrit a sa propre case)
     const sel = document.createElement('select');
     sel.setAttribute('aria-label', 'Chantier'); champ.before(sel); champ.placeholder = 'Nom du nouveau chantier';
     champ.setAttribute('aria-label', 'Nom du nouveau chantier'); champ.style.marginTop = '6px';
     const montrer = oui => { champ.style.display = oui ? '' : 'none'; };
     const noms = () => { const m = new Map(); (lire().chantiers || []).forEach(n => { if (!m.has(plat(n))) m.set(plat(n), n); }); return m; };
     function sync() {
-      const m = noms(), k = plat(champ.value), connu = m.get(k), ecrit = !connu && (k || (sel.value === NOUVEAU && document.activeElement === champ));
-      sel.replaceChildren(new Option('Choisir un chantier', ''), new Option('Autre chantier…', NOUVEAU), ...[...m.values()].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })).map(n => new Option(n, n)));
+      const m = noms(), k = plat(champ.value), connu = m.get(k), ecrit = !liste && !connu && (k || (sel.value === NOUVEAU && document.activeElement === champ));
+      if (liste) champ.value = connu || '';
+      sel.replaceChildren(...(liste ? [new Option('Pas encore lié', '')] : [new Option('Choisir un chantier', ''), new Option('Autre chantier…', NOUVEAU)]), ...[...m.values()].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })).map(n => new Option(n, n)));
       sel.value = connu || (ecrit ? NOUVEAU : ''); montrer(!!ecrit);
     }
     sel.addEventListener('change', () => { const autre = sel.value === NOUVEAU; champ.value = autre ? '' : sel.value; montrer(autre); if (autre) champ.focus(); });
@@ -64,5 +65,14 @@
     sync();
     return { sync };
   }
-  window.BESNoms = { brancherChantier, brancher, liste, norm };
+  // Nom écrit sur la liste papier : si on l'a déjà lié à un chantier, on remet ce chantier
+  function brancherListe(champ, champChantier, liens, apres) {
+    let auto = '';
+    champ.addEventListener('input', () => {
+      const l = liens().find(x => plat(x.n) === plat(champ.value)), avant = champChantier.value;
+      if (l) { champChantier.value = l.c; auto = l.c; } else if (auto && avant === auto) { champChantier.value = ''; auto = ''; }
+      if (champChantier.value !== avant || l) apres();
+    });
+  }
+  window.BESNoms = { brancherListe, plat, brancherChantier, brancher, liste, norm };
 })();
