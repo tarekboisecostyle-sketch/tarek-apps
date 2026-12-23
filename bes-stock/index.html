@@ -62,6 +62,7 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
   <button role="tab" data-t="liste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg>Produits</button>
   <button role="tab" data-t="entree"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Entrée</button>
   <button role="tab" data-t="sortie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M4 20h16"/></svg>Sortie</button>
+  <button role="tab" data-t="outillage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M14.5 6a4 4 0 0 1 5-3l-2.5 2.5 1.5 1.5L21 4.5a4 4 0 0 1-5 5L8 17.5a2.1 2.1 0 0 1-3-3z"/></svg>Outillage</button>
   <button role="tab" data-t="comptage" id="n-comptage" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 5h12v16H6zM9 3h6v4H9zM9 14l2 2 4-4"/></svg>Comptage</button>
   <button role="tab" data-t="saisies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 21a9 9 0 1 0-9-9M3 7v5h5M12 8v5l3 2"/></svg>Dernières saisies</button>
 </nav>
@@ -108,6 +109,8 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
   <div class="large"><button>Enregistrer la sortie</button></div>
 </form></section>
 
+<section data-p="outillage"><div id="ot-zone"></div></section>
+
 <section class="carte" data-p="comptage"><form data-type="comptage">
   <p class="aide large">Écris la quantité réellement comptée. Le stock prend cette valeur. Sert aussi à corriger une erreur de saisie.</p>
   <label class="large">Produit<input name="prod" list="d-prod" required placeholder="Tape le nom ou la référence" autocomplete="off"></label>
@@ -123,12 +126,13 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
 </div>
 <div id="msg" role="status" hidden></div>
 
+<script src="../bes-outillage.js"></script>
 <script>
 'use strict';
 // Session séparée de celle des autres applications BES (storageKey différent)
 const sb = supabase.createClient('https://ypvjnermbksjxlebeoyr.supabase.co', 'sb_publishable_IlWas1CWdwQLHNj1NTLSUw_D97PW-wL',
   { auth: { storageKey: 'bes-stock-auth' } });
-const CATS = {'Bois massif':'madrier, planche, tasseau', 'Panneaux MDF':'brut, blanc, L31, placage', 'Contreplaqué et latté':'', 'Mélaminé et stratifié':'', 'Quincaillerie':'vis, clous, charnières, coulisses, serrures', 'Finition':'colle, bande de chant, pâte', 'Emballage':'scotch, cellophane', 'Outillage':'disque, papier abrasif', 'Aluminium':'', 'Verre et miroir':'', 'Électricité et LED':'', 'Divers':''}; // nom : exemples
+const CATS = {'Bois massif':'madrier, planche, tasseau', 'Panneaux MDF':'brut, blanc, L31, placage, mélaminé, stratifié', 'Contreplaqué et latté':'', 'Quincaillerie':'vis, clous, charnières, coulisses, serrures', 'Finition':'colle, bande de chant, pâte, disque, papier abrasif', 'Emballage':'scotch, cellophane', 'Outillage':'visseuse, vibreuse, scie', 'Aluminium':'', 'Verre et miroir':'', 'Électricité et LED':'', 'Divers':''}; // nom : exemples
 const UNITES = ['u','m','ml','m²','panneau','feuille','paquet','boite','tube','kg','litre','lot'];
 const NOMS = { produit:'Nouveau produit', modif:'Fiche modifiée', entree:'Entrée', sortie:'Sortie', comptage:'Comptage' };
 const $ = id => document.getElementById(id);
@@ -274,7 +278,8 @@ $('b-mdp').onclick = async () => {
   const { error } = await sb.auth.updateUser({ password: p });
   dire(error ? error.message : 'Mot de passe changé', !!error);
 };
-$('nav').onclick = ev => { if (ev.target.dataset.t) onglet(ev.target.dataset.t); };
+const rpcOutillage = async (nom, args) => { const { data, error } = await sb.rpc(nom, args); if (error) throw error; return data; };
+$('nav').onclick = ev => { const t = ev.target.dataset.t; if (!t) return; onglet(t); if (t === 'outillage') BESOutillage.monter($('ot-zone'), rpcOutillage, dire); };
 $('b-new').onclick = () => fiche(null);
 $('b-annul').onclick = () => onglet('liste');
 $('q').oninput = $('q-cat').onchange = afficherListe;
