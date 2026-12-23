@@ -178,11 +178,13 @@ function afficher() {
       { t: q, c: 'n' }, [d.destination, d.detail, d.bs, d.fournisseur, d.bl, d.note].filter(Boolean).join(' · ')]); }));
   if (!S.saisies.length) $('t-saisies').append(ligne(['', 'Aucune saisie pour le moment']));
 }
-const noms = BESNoms.brancher(document.querySelector('form[data-type=sortie]').personne, () => S);
+const fSortie = document.querySelector('form[data-type=sortie]');
+const noms = BESNoms.brancher(fSortie.personne, () => S), chantiers = BESNoms.brancherChantier(fSortie.chantier, () => S);
+fSortie.addEventListener('change', e => { if (e.target.closest('label') === fSortie.chantier.closest('label') && fSortie.chantier.value) fSortie.destination.value = 'Chantier'; });
 async function charger() {
   const { data, error } = await sb.rpc('bes_stock_lire');
   if (error) throw error;
-  S = data; noms.sync(); $('n-comptage').hidden = !S.comptage; afficher();
+  S = data; noms.sync(); chantiers.sync(); $('n-comptage').hidden = !S.comptage; afficher();
 }
 // Lignes d'un bon : un produit par ligne
 const trouver = t => { t = t.trim().toLowerCase(); return S.produits.find(x => libelle(x).toLowerCase() === t || x.ref.toLowerCase() === t); };

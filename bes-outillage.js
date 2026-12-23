@@ -35,7 +35,7 @@
 <div class="l"></div><datalist id="ot-do"></datalist>`;
     const f = el.querySelector('form'), q = el.querySelector('[type=search]'), etat = el.querySelector('select'), box = el.querySelector('.l');
     f.date.value = jour();
-    const noms = BESNoms.brancher(f.personne, () => S);
+    const noms = BESNoms.brancher(f.personne, () => S), chantiers = BESNoms.brancherChantier(f.chantier, () => S);
 
     function dessiner() {
       const t = q.value.trim().toLowerCase(), rendus = etat.value === '1';
@@ -51,7 +51,7 @@
     async function charger() {
       S = await rpc('bes_outillage_lire', {});
       const mettre = (id, L) => el.querySelector(id).replaceChildren(...L.map(v => new Option('', v)));
-      noms.sync(); mettre('#ot-do', S.outils); dessiner();
+      noms.sync(); chantiers.sync(); mettre('#ot-do', S.outils); dessiner();
     }
     const essayer = async (b, faire, texte) => {
       b.disabled = true;
