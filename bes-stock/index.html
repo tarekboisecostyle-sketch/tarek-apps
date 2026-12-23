@@ -37,6 +37,9 @@ label{display:grid;gap:5px;font-size:14px;font-weight:500;color:#3a4551;align-co
 th{color:var(--gris);text-align:left;font-size:13px;font-weight:500;border-bottom:1px solid var(--ligne);white-space:nowrap}th,td{padding:10px}td{border-bottom:1px solid #e9edf1}tbody tr:hover td{background:#f7f9fb}
 td.n{text-align:right;font-weight:600;white-space:nowrap}th.n{text-align:right}td.bas{color:var(--rouge)}
 td button{min-height:34px;padding:0 11px;font-size:13.5px}
+.lignes{display:grid;gap:10px}.lg{display:grid;grid-template-columns:minmax(0,1fr) 120px 44px;gap:10px;align-items:start;border:1px solid var(--ligne);border-radius:8px;padding:12px}
+.lg.px{grid-template-columns:minmax(0,1fr) 120px 150px 44px}.lg small{color:var(--gris);font-weight:400;min-height:20px}.lg small.bas{color:var(--rouge)}.lg button{align-self:start;margin-top:26px;width:44px;min-height:42px;padding:0;font-size:20px}
+@media (max-width:640px){.lg,.lg.px{grid-template-columns:1fr 1fr 44px}.lg label:first-child{grid-column:1/-1}.lg:not(.px) label:nth-child(2){grid-column:1/3}}
 #login{max-width:390px;margin:12vh auto;padding:0 16px}#login form{grid-template-columns:1fr;padding:24px}
 #msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--vert);color:#fff;padding:11px 18px;border-radius:8px;max-width:92vw}
 #msg.err{background:var(--rouge)}.err-txt{color:var(--rouge);font-size:14px;min-height:20px;margin:0}
@@ -59,7 +62,7 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
   <button role="tab" data-t="liste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg>Produits</button>
   <button role="tab" data-t="entree"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Entrée</button>
   <button role="tab" data-t="sortie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M4 20h16"/></svg>Sortie</button>
-  <button role="tab" data-t="comptage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 5h12v16H6zM9 3h6v4H9zM9 14l2 2 4-4"/></svg>Comptage</button>
+  <button role="tab" data-t="comptage" id="n-comptage" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 5h12v16H6zM9 3h6v4H9zM9 14l2 2 4-4"/></svg>Comptage</button>
   <button role="tab" data-t="saisies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 21a9 9 0 1 0-9-9M3 7v5h5M12 8v5l3 2"/></svg>Dernières saisies</button>
 </nav>
 <div class="pied"><button id="b-mdp">Changer mon mot de passe</button><button id="b-out">Déconnexion</button></div></aside>
@@ -82,27 +85,26 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
 </form></section>
 
 <section class="carte" data-p="entree"><form data-type="entree">
-  <p class="aide large">Marchandise reçue : la quantité s’ajoute au stock.</p>
-  <label class="large">Produit<input name="prod" list="d-prod" required placeholder="Tape le nom ou la référence" autocomplete="off"></label>
+  <p class="aide large">Marchandise reçue : les quantités s’ajoutent au stock. Un bon peut avoir plusieurs produits.</p>
   <label>Date<input name="date" type="date" required></label>
-  <label>Quantité reçue<input name="qty" type="number" min="0" step="any" required></label>
-  <label>Prix unitaire HT (facultatif)<input name="pu" type="number" min="0" step="any"></label>
   <label>Fournisseur<input name="fournisseur" list="d-four" maxlength="80"></label>
   <label>N° du bon de livraison<input name="bl" maxlength="40"></label>
   <label>Remarque<input name="note" maxlength="180"></label>
+  <div class="large lignes" role="group" aria-label="Produits du bon"></div>
+  <div class="large"><button type="button" class="sec" data-plus>+ Ajouter un produit</button></div>
   <div class="large"><button>Enregistrer l’entrée</button></div>
 </form></section>
 
 <section class="carte" data-p="sortie"><form data-type="sortie">
-  <p class="aide large">Marchandise sortie : la quantité se retire du stock.</p>
-  <label class="large">Produit<input name="prod" list="d-prod" required placeholder="Tape le nom ou la référence" autocomplete="off"></label>
+  <p class="aide large">Marchandise sortie : les quantités se retirent du stock. Un bon peut avoir plusieurs produits.</p>
   <label>Date<input name="date" type="date" required></label>
-  <label>Quantité sortie<input name="qty" type="number" min="0" step="any" required></label>
   <label>Destination<select name="destination"><option>Atelier</option><option>Chantier</option></select></label>
   <label>Pris par (personne)<input name="personne" required maxlength="40"></label>
   <label>Chantier (vide si atelier)<input name="chantier" maxlength="75"></label>
   <label>N° du bon de sortie (vide = automatique)<input name="bs" maxlength="30"></label>
   <label>Remarque<input name="note" maxlength="180"></label>
+  <div class="large lignes" role="group" aria-label="Produits du bon"></div>
+  <div class="large"><button type="button" class="sec" data-plus>+ Ajouter un produit</button></div>
   <div class="large"><button>Enregistrer la sortie</button></div>
 </form></section>
 
@@ -174,8 +176,43 @@ function afficher() {
 async function charger() {
   const { data, error } = await sb.rpc('bes_stock_lire');
   if (error) throw error;
-  S = data; afficher();
+  S = data; $('n-comptage').hidden = !S.comptage; afficher();
 }
+// Lignes d'un bon : un produit par ligne
+const trouver = t => { t = t.trim().toLowerCase(); return S.produits.find(x => libelle(x).toLowerCase() === t || x.ref.toLowerCase() === t); };
+function ajouterLigne(f) {
+  const px = f.dataset.type === 'entree', l = document.createElement('div'); l.className = 'lg' + (px ? ' px' : '');
+  l.innerHTML = '<label>Produit<input data-c="prod" list="d-prod" placeholder="Tape le nom ou la référence" autocomplete="off"><small></small></label><label>Quantité<input data-c="qty" type="number" min="0" step="any"></label>' +
+    (px ? '<label>Prix HT (facultatif)<input data-c="pu" type="number" min="0" step="any"></label>' : '') + '<button type="button" class="sec" data-moins aria-label="Retirer cette ligne">&times;</button>';
+  f.querySelector('.lignes').append(l); return l;
+}
+function infoLigne(l) {
+  const p = trouver(l.querySelector('[data-c=prod]').value), s = l.querySelector('small'), q = +l.querySelector('[data-c=qty]').value;
+  const trop = p && !l.classList.contains('px') && q > (+p.qty || 0);
+  s.textContent = p ? 'En stock : ' + nb(p.qty) + ' ' + (p.unit || '') + (trop ? ', la quantité dépasse le stock' : '') : ''; s.className = trop ? 'bas' : '';
+}
+function lireLignes(f) {
+  const L = [];
+  [...f.querySelectorAll('.lg')].forEach((l, i) => {
+    const v = k => (l.querySelector('[data-c=' + k + ']') || { value: '' }).value.trim(), refus = (k, t) => { l.querySelector('[data-c=' + k + ']').focus(); throw new Error('Ligne ' + (i + 1) + ' : ' + t); };
+    if (!v('prod') && !v('qty') && !v('pu')) return; // ligne vide : ignorée
+    const p = trouver(v('prod')); if (!p) refus('prod', 'choisis un produit dans la liste proposée');
+    if (!(+v('qty') > 0)) refus('qty', 'écris la quantité');
+    const x = { ref: p.ref, qty: v('qty') }; if (v('pu')) x.pu = v('pu'); L.push(x);
+  });
+  if (!L.length) throw new Error('Ajoute au moins un produit');
+  return L;
+}
+function viderLignes(f) { f.querySelector('.lignes').replaceChildren(); ajouterLigne(f); }
+document.querySelectorAll('form[data-type=entree],form[data-type=sortie]').forEach(f => {
+  viderLignes(f);
+  f.querySelector('[data-plus]').onclick = () => ajouterLigne(f).querySelector('input').focus();
+  f.addEventListener('click', e => { const b = e.target.closest('[data-moins]'); if (!b) return; b.closest('.lg').remove(); if (!f.querySelector('.lg')) ajouterLigne(f); });
+  f.addEventListener('input', e => { const l = e.target.closest('.lg'); if (l) infoLigne(l); });
+  f.addEventListener('keydown', e => { // Entrée dans une ligne : ligne suivante, pas d'enregistrement par erreur
+    const l = e.target.closest('.lg'); if (e.key !== 'Enter' || !l || e.target.tagName !== 'INPUT') return;
+    e.preventDefault(); (l.nextElementSibling || ajouterLigne(f)).querySelector('input').focus(); });
+});
 function fiche(p) {
   const f = document.querySelector('form[data-type=produit]'); f.reset(); editRef = p ? p.ref : null;
   const u = p && p.unit && !UNITES.includes(p.unit) ? [p.unit, ...UNITES] : UNITES;
@@ -188,9 +225,8 @@ document.querySelectorAll('form[data-type]').forEach(f => f.addEventListener('su
   ev.preventDefault();
   const d = Object.fromEntries(new FormData(f)); let type = f.dataset.type;
   if (type === 'produit') { if (editRef) { type = 'modif'; d.ref = editRef; } }
-  else {
-    const t = d.prod.trim().toLowerCase();
-    const p = S.produits.find(x => libelle(x).toLowerCase() === t || x.ref.toLowerCase() === t);
+  else if (type === 'comptage') {
+    const p = trouver(d.prod);
     if (!p) { dire('Choisis un produit dans la liste proposée', true); return; }
     d.ref = p.ref; delete d.prod;
   }
@@ -200,16 +236,17 @@ document.querySelectorAll('form[data-type]').forEach(f => f.addEventListener('su
     if (d.destination === 'Chantier' && !ch) { dire('Écris le nom du chantier', true); return; }
     d.detail = qui.replace(/\s+[—–-]\s+/g, ' ') + (ch ? ' — ' + ch : ''); delete d.personne; delete d.chantier;
   }
-  if (d.pu === '') delete d.pu;
+  let lignes = null;
+  if (type === 'entree' || type === 'sortie') { try { lignes = lireLignes(f); } catch (e) { dire(e.message, true); return; } }
   const b = f.querySelector('button:not([type=button])'); b.disabled = true;
   try {
-    const { data, error } = await sb.rpc('bes_stock_saisir', { p_type: type, p_data: d });
+    const { data, error } = await (lignes ? sb.rpc('bes_stock_saisir_lot', { p_type: type, p_data: d, p_lignes: lignes }) : sb.rpc('bes_stock_saisir', { p_type: type, p_data: d }));
     if (error) throw error;
-    dire(data.inchange ? 'Quantité déjà correcte, rien à changer' : 'Enregistré : ' + data.ref);
+    dire(data.inchange ? 'Quantité déjà correcte, rien à changer' : 'Enregistré : ' + data.ref + (data.bs ? ', bon ' + data.bs : ''));
     if (type === 'produit' || type === 'modif') { onglet('liste'); }
-    else { const date = d.date; f.reset(); f.date.value = date; f.prod.focus(); }
+    else { const date = d.date; f.reset(); f.date.value = date; if (lignes) viderLignes(f); f.querySelector(lignes ? '.lg input' : '[name=prod]').focus(); }
     await charger();
-  } catch (e) { dire(e.message || 'Connexion impossible, réessaie', true); }
+  } catch (e) { dire(!e.message || /fetch|network/i.test(e.message) ? 'Connexion coupée : regarde « Dernières saisies » avant de recommencer' : e.message, true); }
   b.disabled = false;
 }));
 
