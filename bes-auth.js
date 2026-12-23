@@ -35,6 +35,21 @@
     document.head.appendChild(sr);
   }
 
+  // Chaque compte va dans son espace : accès complet → on reste ici ; accès stock → page bes-stock ; sinon refus.
+  // Renvoie true si le compte est à sa place. Sans réponse du serveur, on ne change rien.
+  function aiguiller(c) {
+    return c.rpc('bes_autorise').then(function (a) {
+      if (a.data !== false) return true;
+      return c.rpc('bes_stock_lire').then(function (s) {
+        if (s.error) return c.auth.signOut({ scope: 'local' }).then(function () { throw new Error('Ce compte n’a accès à aucune application BES.'); });
+        var session = localStorage.getItem(SK);
+        if (session) { localStorage.setItem('bes-stock-auth', session); localStorage.removeItem(SK); }
+        location.replace(SRC.replace(/[^\/]*$/, '') + 'bes-stock/');
+        return false;
+      });
+    });
+  }
+
   window.BESAuth = {
     // jeton à mettre dans "Authorization: Bearer ..." pour les appels directs à Supabase
     token: function () {
@@ -56,7 +71,9 @@
         if (r.error && /session|jwt|token|not found/i.test(r.error.message || '')) {
           try { localStorage.removeItem(SK); } catch (e) {}
           location.reload();
+          return;
         }
+        if (r.data && r.data.user) return getClient().then(aiguiller).catch(function () { location.reload(); });
       }).catch(function () {});
       addChip();
     });
@@ -97,16 +114,11 @@
     getClient().then(function (c) { return c.auth.signInWithPassword({ email: email, password: pass }); })
       .then(function (r) {
         if (r.error) throw r.error;
-        return getClient().then(function (c) {
-          return c.rpc('bes_autorise').then(function (a) {
-            if (a.data !== false) return;
-            return c.auth.signOut({ scope: 'local' }).then(function () { throw new Error('Ce compte n’a pas accès à cette application.'); });
-          });
-        });
+        return getClient().then(aiguiller);
       })
-      .then(function () {
+      .then(function (ici) {
         try { localStorage.setItem('bes_auth_email', email); } catch (e) {}
-        location.reload();
+        if (ici) location.reload();
       })
       .catch(function (err) {
         $('b').disabled = false;

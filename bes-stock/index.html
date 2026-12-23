@@ -258,7 +258,16 @@ async function ouvrir() {
   const { data: { session } } = await sb.auth.getSession();
   $('login').hidden = !!session; $('app').hidden = !session;
   if (!session) return;
-  try { await charger(); onglet('liste'); }
+  try {
+    await charger();
+    if (S.comptage) { // compte complet (Tarek) : son espace est FacturePro, avec toute l'application
+      const s = localStorage.getItem('bes-stock-auth'), K = 'sb-ypvjnermbksjxlebeoyr-auth-token';
+      if (s && !localStorage.getItem(K)) localStorage.setItem(K, s);
+      localStorage.removeItem('bes-stock-auth'); $('app').hidden = true;
+      location.replace('../bes-facturepro/'); return;
+    }
+    onglet('liste');
+  }
   catch (e) {
     if (/autoris|jwt/i.test(e.message || '')) { await sb.auth.signOut({ scope: 'local' }); $('app').hidden = true; $('login').hidden = false; $('l-err').textContent = 'Ce compte n’a pas accès au stock.'; }
     else dire('Connexion impossible : ' + e.message, true);
