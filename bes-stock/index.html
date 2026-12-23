@@ -99,7 +99,8 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
   <label>Date<input name="date" type="date" required></label>
   <label>Quantité sortie<input name="qty" type="number" min="0" step="any" required></label>
   <label>Destination<select name="destination"><option>Atelier</option><option>Chantier</option></select></label>
-  <label>Chantier ou personne<input name="detail" required maxlength="120"></label>
+  <label>Pris par (personne)<input name="personne" required maxlength="40"></label>
+  <label>Chantier (vide si atelier)<input name="chantier" maxlength="75"></label>
   <label>N° du bon de sortie (vide = automatique)<input name="bs" maxlength="30"></label>
   <label>Remarque<input name="note" maxlength="180"></label>
   <div class="large"><button>Enregistrer la sortie</button></div>
@@ -192,6 +193,12 @@ document.querySelectorAll('form[data-type]').forEach(f => f.addEventListener('su
     const p = S.produits.find(x => libelle(x).toLowerCase() === t || x.ref.toLowerCase() === t);
     if (!p) { dire('Choisis un produit dans la liste proposée', true); return; }
     d.ref = p.ref; delete d.prod;
+  }
+  if (type === 'sortie') { // même écriture que FacturePro : « Personne — Chantier »
+    const qui = d.personne.trim(), ch = d.chantier.trim();
+    if (!qui) { dire('Écris le nom de la personne', true); return; }
+    if (d.destination === 'Chantier' && !ch) { dire('Écris le nom du chantier', true); return; }
+    d.detail = qui.replace(/\s+[—–-]\s+/g, ' ') + (ch ? ' — ' + ch : ''); delete d.personne; delete d.chantier;
   }
   if (d.pu === '') delete d.pu;
   const b = f.querySelector('button:not([type=button])'); b.disabled = true;
