@@ -9962,6 +9962,86 @@ const _n=window.nav; window.nav=function(page){ const r=_n.apply(this,arguments)
   return r; };
 })();
 </script>
+<style>
+#pg-parametres .card.ut{max-width:860px;margin-top:18px;} .ut .tb{overflow-x:auto;} .ut table{width:100%;border-collapse:collapse;} .ut p{margin:0;padding:12px 18px;color:var(--muted);font-size:14px;}
+.ut-m{display:grid;gap:14px;} .ut-m .mdp{display:flex;gap:8px;} .ut-m .mdp input{flex:1;min-width:0;} .ut-m .inf{background:#f4f6f8;border-radius:8px;padding:12px 14px;white-space:pre-line;overflow-wrap:anywhere;user-select:all;} .ut-m .er{color:var(--red);font-size:14px;min-height:20px;}
+</style>
+<script>
+/* UTILISATEURS — Paramètres : créer un compte, choisir son accès, donner un nouveau mot de passe.
+   Tout passe par la fonction serveur « bes-utilisateurs », réservée à l'administrateur. Aucun mot de passe n'est enregistré ici. */
+(function(){
+const FN='https://ypvjnermbksjxlebeoyr.supabase.co/functions/v1/bes-utilisateurs', BASE='https://tarekboisecostyle-sketch.github.io/tarek-apps/';
+const h=escSor, $=id=>document.getElementById(id);
+const ACCES={stock:'Stock seulement',tout:'Toutes les applications BES',aucun:'Aucun accès',admin:'Administrateur'};
+const LIEN={stock:BASE+'bes-stock/',tout:BASE+'bes-facturepro/'};
+let L=[];
+async function appel(d){
+  const t=await BESAuth.token(); let r,j;
+  try{ r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(d)}); j=await r.json(); }
+  catch(e){ throw new Error('Connexion impossible, réessaie'); }
+  if(!r.ok) throw new Error(j.erreur||'Erreur du serveur, réessaie');
+  return j;
+}
+function hasard(){ const A='abcdefghjkmnpqrstuvwxyz23456789', x=crypto.getRandomValues(new Uint32Array(10)); return [...x].map((n,i)=>(i===5?'-':'')+A[n%A.length]).join(''); }
+async function charger(){
+  const box=$('ut-liste'); box.innerHTML='<p>Chargement…</p>';
+  try{
+    const j=await appel({action:'liste'}); L=j.utilisateurs;
+    box.innerHTML='<div class="tb"><table><thead><tr><th>Utilisateur</th><th>Accès</th><th>Dernière connexion</th><th></th></tr></thead><tbody>'+
+      L.map(u=>'<tr><td><b>'+h(u.nom||u.email)+'</b>'+(u.nom?'<br><small style="color:var(--muted);">'+h(u.email)+'</small>':'')+'</td><td>'+ACCES[u.acces]+'</td><td>'+(u.derniere?new Date(u.derniere).toLocaleDateString('fr-FR'):'Jamais')+'</td><td style="white-space:nowrap;">'+
+        (u.acces!=='admin'||u.moi?'<button class="btn-ghost" data-ut="mdp" data-id="'+h(u.id)+'">Nouveau mot de passe</button> ':'')+(u.acces!=='admin'?'<button class="btn-ghost" data-ut="acces" data-id="'+h(u.id)+'">Changer l’accès</button>':'')+'</td></tr>').join('')+
+      j.attente.map(e=>'<tr><td><b>'+h(e)+'</b></td><td>Stock seulement</td><td>Compte pas encore créé</td><td><button class="btn-ghost" data-ut="creer" data-id="'+h(e)+'">Créer le compte</button></td></tr>').join('')+'</tbody></table></div>';
+  }catch(e){ box.innerHTML='<p>'+h(e.message)+'</p>'; }
+}
+const choixAcces=(v,vide)=>'<div class="fg"><label for="ut-acces">Accès</label><select id="ut-acces">'+['stock','tout'].concat(vide?['aucun']:[]).map(k=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+ACCES[k]+'</option>').join('')+'</select></div>';
+const champMdp=()=>'<div class="fg"><label for="ut-mdp">Mot de passe (8 caractères minimum)</label><div class="mdp"><input id="ut-mdp" autocomplete="off" spellcheck="false" maxlength="72"><button type="button" class="btn btn-outline" data-gen>Proposer</button></div></div>';
+function fenetre(titre,corps,bouton,faire){
+  let ov=$('modal-ut'); if(ov) ov.remove();
+  ov=document.createElement('div'); ov.className='modal-overlay open'; ov.id='modal-ut';
+  ov.innerHTML='<div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="ut-t"><form><div class="modal-hdr"><div class="modal-title" id="ut-t">'+h(titre)+'</div><button type="button" class="modal-close" data-f aria-label="Fermer">&times;</button></div><div class="ut-m">'+corps+'<div class="er" role="alert"></div></div><div class="modal-foot"><button type="button" class="btn btn-outline" data-f>Annuler</button><button class="btn btn-primary">'+bouton+'</button></div></form></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click',e=>{ if(e.target.closest('[data-f]')) ov.remove(); if(e.target.closest('[data-gen]')) $('ut-mdp').value=hasard(); });
+  const f=ov.querySelector('form'), b=f.querySelector('.btn-primary');
+  f.addEventListener('submit',async e=>{ e.preventDefault(); if(b.disabled) return; b.disabled=true; f.querySelector('.er').textContent='';
+    try{ await faire(ov); }catch(x){ f.querySelector('.er').textContent=x.message; b.disabled=false; } });
+  const i=f.querySelector('input,select'); if(i) i.focus();
+}
+// Montré une seule fois : ensuite le mot de passe n'est lisible nulle part
+function remettre(titre,email,mdp,acces){
+  const t=(LIEN[acces]?'Lien : '+LIEN[acces]+'\n':'')+'Email : '+email+'\nMot de passe : '+mdp;
+  fenetre(titre,'<div>À envoyer à la personne. Garde-le maintenant : il ne sera plus affiché après.</div><div class="inf">'+h(t)+'</div>','Copier',async ov=>{
+    try{ await navigator.clipboard.writeText(t); }catch(e){ throw new Error('Copie impossible : sélectionne le texte à la main'); }
+    ov.remove(); notify('Copié','ok'); });
+  $('modal-ut').querySelector('.btn-outline').textContent='Fermer';
+}
+const mdpSaisi=()=>{ const m=$('ut-mdp').value; if(m.length<8) throw new Error('Mot de passe : 8 caractères minimum'); if(m!==m.trim()) throw new Error('Enlève l’espace au début ou à la fin du mot de passe'); return m; };
+const confirmeTout=a=>a!=='tout'||confirm('Cette personne verra TOUT : devis, factures, prix, caisse et trésorerie.\n\nContinuer ?');
+function creer(email){
+  fenetre('Nouvel utilisateur','<div class="fg"><label for="ut-nom">Nom</label><input id="ut-nom" maxlength="60" required></div><div class="fg"><label for="ut-email">Email</label><input id="ut-email" type="email" required autocomplete="off" value="'+h(email||'')+'"></div>'+champMdp()+choixAcces('stock'),'Créer le compte',async ()=>{
+    const m=mdpSaisi(), e=$('ut-email').value.trim().toLowerCase(), a=$('ut-acces').value; if(!confirmeTout(a)) throw new Error('');
+    await appel({action:'creer',nom:$('ut-nom').value,email:e,motDePasse:m,acces:a}); charger(); remettre('Compte créé',e,m,a); });
+}
+function action(b){
+  const k=b.dataset.ut, u=L.find(x=>x.id===b.dataset.id);
+  if(k==='creer'){ creer(b.dataset.id); return; }
+  if(!u) return;
+  if(k==='mdp') fenetre('Nouveau mot de passe','<div>'+h(u.nom||u.email)+(u.moi?'':' : l’ancien ne marchera plus et ses appareils seront déconnectés.')+'</div>'+champMdp(),'Enregistrer',async ()=>{
+    const m=mdpSaisi(); await appel({action:'motdepasse',id:u.id,motDePasse:m}); remettre('Mot de passe changé',u.email,m,u.acces); });
+  if(k==='acces') fenetre('Changer l’accès','<div>'+h(u.nom||u.email)+'</div>'+choixAcces(u.acces,true),'Enregistrer',async ov=>{
+    const a=$('ut-acces').value; if(a!==u.acces&&!confirmeTout(a)) throw new Error('');
+    await appel({action:'acces',id:u.id,acces:a}); ov.remove(); notify('Accès enregistré','ok'); charger(); });
+}
+const _n=window.nav; window.nav=function(page){ const r=_n.apply(this,arguments);
+  if(page==='parametres'){
+    if(!$('ut-liste')){
+      $('pg-parametres').insertAdjacentHTML('beforeend','<div class="card ut"><div class="card-hdr"><div class="card-title">Utilisateurs</div><button class="btn btn-primary btn-sm" id="ut-new">Nouvel utilisateur</button></div><div id="ut-liste"></div><p>Mot de passe oublié : choisis « Nouveau mot de passe ». Les mots de passe ne sont enregistrés nulle part en clair.</p></div>');
+      $('ut-new').onclick=()=>creer(''); $('ut-liste').addEventListener('click',e=>{ const b=e.target.closest('[data-ut]'); if(b) action(b); });
+    }
+    charger();
+  }
+  return r; };
+})();
+</script>
 <script>
 /* DESIGN CLAIRE — à l'écran seulement : retire les emojis des textes et met une icône au trait
    sur les boutons qui n'avaient qu'un emoji. Ne touche ni aux données, ni aux champs, ni aux impressions. */
