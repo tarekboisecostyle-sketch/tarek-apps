@@ -1072,7 +1072,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
     <div class="fg"><label>Référence *</label><input id="s-ref" placeholder="BES-001"></div>
     <div class="fg"><label>Catégorie</label>
       <select id="s-cat" onchange="if(document.getElementById('stock-edit-idx').value=='-1'){document.getElementById('s-ref').value=genAutoRef(this.value);}">
-        <option>Bois</option><option>Panneaux</option><option>Quincaillerie</option><option>Finition</option><option>Outillage</option><option>Aluminium</option><option>Divers</option>
+        <option value="Bois massif">Bois massif (madrier, planche, tasseau)</option><option value="Panneaux MDF">Panneaux MDF (brut, blanc, L31, placage)</option><option value="Contreplaqué et latté">Contreplaqué et latté</option><option value="Mélaminé et stratifié">Mélaminé et stratifié</option><option value="Quincaillerie">Quincaillerie (vis, clous, charnières, coulisses, serrures)</option><option value="Finition">Finition (colle, bande de chant, pâte)</option><option value="Emballage">Emballage (scotch, cellophane)</option><option value="Outillage">Outillage (disque, papier abrasif)</option><option value="Aluminium">Aluminium</option><option value="Verre et miroir">Verre et miroir</option><option value="Électricité et LED">Électricité et LED</option><option value="Divers">Divers</option>
       </select>
     </div>
     <div class="fg full"><label>Désignation *</label><input id="s-des" placeholder="Nom du produit"></div>
@@ -3621,10 +3621,18 @@ function renderStockStats() {
 }
 
 // ── Génération automatique de référence par catégorie ──
+// Anciens noms de catégories (imports, anciennes sauvegardes) → noms actuels
+function catNorm(c) { return c==='Bois' ? 'Bois massif' : c==='Panneaux' ? 'Panneaux MDF' : c; }
 function genAutoRef(cat) {
+  cat = catNorm(cat);
   const prefixes = {
-    'Bois':         'BOI',
-    'Panneaux':     'PAN',
+    'Bois massif':  'BOI',
+    'Panneaux MDF': 'PAN',
+    'Contreplaqué et latté':'CTP',
+    'Mélaminé et stratifié':'MEL',
+    'Emballage':    'EMB',
+    'Verre et miroir':'VER',
+    'Électricité et LED':'ELE',
     'Quincaillerie':'QUI',
     'Finition':     'FIN',
     'Outillage':    'OUT',
@@ -3644,7 +3652,7 @@ function openStockModal(idx) {
   document.getElementById('stock-edit-idx').value = idx;
   document.getElementById('stock-modal-title').textContent = idx===-1?'Nouveau produit':'Modifier produit';
   if(idx===-1) {
-    const defaultCat = 'Bois';
+    const defaultCat = 'Bois massif';
     document.getElementById('s-cat').value = defaultCat;
     document.getElementById('s-ref').value = genAutoRef(defaultCat);
     ['s-des','s-four','s-tva'].forEach(f=>document.getElementById(f).value='');
@@ -3652,7 +3660,7 @@ function openStockModal(idx) {
   } else {
     const p=D.stock[idx];
     document.getElementById('s-ref').value=p.ref; document.getElementById('s-des').value=p.des;
-    document.getElementById('s-cat').value=p.cat; document.getElementById('s-unit').value=p.unit;
+    document.getElementById('s-cat').value=catNorm(p.cat); document.getElementById('s-unit').value=p.unit;
     document.getElementById('s-qty').value=p.qty; document.getElementById('s-seuil').value=p.seuil;
     document.getElementById('s-pu').value=p.pu; document.getElementById('s-four').value=p.fournisseur||'';
     document.getElementById('s-tva').value=(p.tvaRate!=null&&p.tvaRate!=='')?p.tvaRate:'';
@@ -4858,11 +4866,13 @@ const FICHE_CATS=[
   {k:'Quincaillerie',fr:'Quincaillerie',ar:'الخردوات'},
   {k:'Finition',fr:'Finition',ar:'مواد التشطيب'},
   {k:'Outillage',fr:'Outillage & consommables',ar:'الأدوات'},
+  {k:'Emballage',fr:'Emballage',ar:'مواد التغليف'},
   {k:'_',fr:'Autres',ar:'أخرى'}
 ];
 function sorCatDe(s){
   const p=D.stock.find(x=>x.ref===s.produitRef);
-  const c=p&&p.cat?p.cat:'';
+  let c=p&&p.cat?catNorm(p.cat):'';
+  if(['Bois massif','Panneaux MDF','Contreplaqué et latté','Mélaminé et stratifié'].includes(c)) c='Panneaux';
   return FICHE_CATS.some(x=>x.k===c)?c:'_';
 }
 function sorProd(s){ return D.stock.find(x=>x.ref===s.produitRef)||{}; }
@@ -5320,6 +5330,7 @@ function doImport() {
   // Import stock
   if(data.stock&&Array.isArray(data.stock)){
     data.stock.forEach(p=>{
+      p.cat=catNorm(p.cat);
       if(!D.stock.find(x=>x.ref===p.ref)){D.stock.push(p);imported++;nat.produits++;impItems.push({k:'produit',label:p.ref,who:p.des,info:'cat. '+(p.cat||'-')+' · stock '+(p.qty||0)});}
     });
   }
@@ -5343,7 +5354,7 @@ function doImport() {
         if(pi<0 && l.des) pi = D.stock.findIndex(p=>p.des.toLowerCase()===l.des.toLowerCase());
         if(pi<0){
           // Créer le produit
-          const cat = l.cat||bl.categorie||'Divers';
+          const cat = catNorm(l.cat||bl.categorie||'Divers');
           const ref = l.ref||genAutoRef(cat);
           D.stock.push({
             ref, des:l.des||'?', cat,

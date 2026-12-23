@@ -128,7 +128,7 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
 // Session séparée de celle des autres applications BES (storageKey différent)
 const sb = supabase.createClient('https://ypvjnermbksjxlebeoyr.supabase.co', 'sb_publishable_IlWas1CWdwQLHNj1NTLSUw_D97PW-wL',
   { auth: { storageKey: 'bes-stock-auth' } });
-const CATS = ['Bois','Panneaux','Quincaillerie','Finition','Outillage','Aluminium','Divers'];
+const CATS = {'Bois massif':'madrier, planche, tasseau', 'Panneaux MDF':'brut, blanc, L31, placage', 'Contreplaqué et latté':'', 'Mélaminé et stratifié':'', 'Quincaillerie':'vis, clous, charnières, coulisses, serrures', 'Finition':'colle, bande de chant, pâte', 'Emballage':'scotch, cellophane', 'Outillage':'disque, papier abrasif', 'Aluminium':'', 'Verre et miroir':'', 'Électricité et LED':'', 'Divers':''}; // nom : exemples
 const UNITES = ['u','m','ml','m²','panneau','feuille','paquet','boite','tube','kg','litre','lot'];
 const NOMS = { produit:'Nouveau produit', modif:'Fiche modifiée', entree:'Entrée', sortie:'Sortie', comptage:'Comptage' };
 const $ = id => document.getElementById(id);
@@ -278,8 +278,8 @@ $('nav').onclick = ev => { if (ev.target.dataset.t) onglet(ev.target.dataset.t);
 $('b-new').onclick = () => fiche(null);
 $('b-annul').onclick = () => onglet('liste');
 $('q').oninput = $('q-cat').onchange = afficherListe;
-options($('q-cat'), ['Toutes', ...CATS]);
-options(document.querySelector('form[data-type=produit]').cat, CATS);
+options($('q-cat'), ['Toutes', ...Object.keys(CATS)]);
+document.querySelector('form[data-type=produit]').cat.replaceChildren(...Object.entries(CATS).map(([n, ex]) => new Option(ex ? n + ' (' + ex + ')' : n, n)));
 document.querySelectorAll('input[type=date]').forEach(i => i.value = jour());
 ouvrir();
 </script>
