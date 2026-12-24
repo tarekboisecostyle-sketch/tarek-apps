@@ -692,6 +692,7 @@ i.wk.ok { background:var(--accent); } i.wk.part { background:var(--warn); } i.wk
  </div>
  <div class="form-row"><div class="form-group"><label>Note</label><input id="k-note" placeholder="Ex: compte remis à zéro après accord"></div></div>
  <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="k-actif" checked> Contrat en cours</label>
+ <div class="form-row" style="margin-top:10px"><div class="form-group"><label>⏸ En pause depuis (vide = pas de pause)</label><input id="k-pause" type="date"><small style="color:var(--text2)">Aucun loyer compté à partir de cette date. À la reprise : vider ce champ et mettre la nouvelle 1re échéance.</small></div></div>
  <div class="modal-footer">
  <button class="btn btn-outline" onclick="closeModal('modal-contrat')">Annuler</button>
  <button class="btn btn-success" onclick="saveContrat()">✅ Enregistrer le contrat</button>
@@ -847,7 +848,7 @@ function renderDashboard() {
  const compTotal = Math.max(income, totalDep, 1);
 
  // Loyers des cafés
- const sits = (D.contrats || []).filter(c => c.actif !== false).map(situationContrat);
+ const sits = (D.contrats || []).filter(c => c.actif !== false || c.pauseDepuis).map(situationContrat);
  const resteCafes = _sum(sits, s => Math.max(0, s.reste));
 
  // Dépenses du mois par catégorie
@@ -973,11 +974,13 @@ function _offertPour(k, ech) {
 function _debutPeriode(k) { if (k.frequence === 'Mensuel') { const d = new Date(_addPeriod(k.debut, k.frequence, -1) + 'T12:00:00'); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); } const d = new Date(k.debut + 'T12:00:00'); d.setDate(d.getDate() - 6); return d.toISOString().slice(0, 10); }
 function _dansContrat(k, c) { const deb = _debutPeriode(k); return _norm(c.locataire) === _norm(k.locataire) && (c.date || '') >= deb && _semaineVisee(c) >= deb; }
 // Calcule les échéances depuis la date de début et répartit les loyers encaissés (du plus ancien au plus récent)
+// Contrat en pause : une période qui commence à partir de « pauseDepuis » n'est pas due
+function _enPause(k, ech) { return !!k.pauseDepuis && _debutPeriode({ frequence: k.frequence, debut: ech }) >= k.pauseDepuis; }
 function situationContrat(k) {
  const td = today();
  const loyer = +k.loyer || 0;
  const ech = [];
- for (let i = 0; i < 520; i++) { const d = _addPeriod(k.debut, k.frequence, i); if (d > td) break; const off = _offertPour(k, d); ech.push({ date: d, du: off ? 0 : loyer, paye: 0, offert: !!off }); }
+ for (let i = 0; i < 520; i++) { const d = _addPeriod(k.debut, k.frequence, i); if (d > td || _enPause(k, d)) break; const off = _offertPour(k, d); ech.push({ date: d, du: off ? 0 : loyer, paye: 0, offert: !!off }); }
  const pays = D.cafes.filter(c => _dansContrat(k, c))
  .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
  const totalPaye = _sum(pays, c => c.revenu);
@@ -985,9 +988,10 @@ function situationContrat(k) {
  ech.forEach(e => { const x = Math.min(pot, e.du); e.paye = x; pot -= x; });
  const du = _sum(ech, e => e.du);
  const prochaine = _addPeriod(k.debut, k.frequence, ech.length);
- const prochaineMontant = _offertPour(k, prochaine) ? 0 : loyer;
- const last = pays[pays.length - 1];
- return { k, ech, du, totalPaye, reste: du - totalPaye, avance: Math.max(0, pot), prochaine, prochaineMontant, last,
+ const pause = _enPause(k, prochaine);
+ const prochaineMontant = pause || _offertPour(k, prochaine) ? 0 : loyer;
+ const last = pays.filter(c => +c.revenu > 0).pop();
+ return { k, ech, du, totalPaye, reste: du - totalPaye, avance: Math.max(0, pot), prochaine, prochaineMontant, last, pause,
  nbImpayes: ech.filter(e => e.paye < e.du).length };
 }
 function situationCardHtml(s, compact) {
@@ -999,14 +1003,14 @@ function situationCardHtml(s, compact) {
  }).join('');
  return `<div class="sit">
  <div class="sit-head">
- <div><b style="cursor:pointer;text-decoration:underline dotted" title="Voir tout l'historique" onclick="historiqueLocataire(${k.id})">${_esc(k.locataire)}</b><span>☕ ${_esc(k.cafe || '—')} · ${fmt(k.loyer)} MAD / ${k.frequence === 'Mensuel' ? 'mois' : 'semaine'} · depuis le ${k.debut}</span></div>
+ <div><b style="cursor:pointer;text-decoration:underline dotted" title="Voir tout l'historique" onclick="historiqueLocataire(${k.id})">${_esc(k.locataire)}</b><span>☕ ${_esc(k.cafe || '—')} · ${fmt(k.loyer)} MAD / ${k.frequence === 'Mensuel' ? 'mois' : 'semaine'} · depuis le ${k.debut}</span>${s.pause ? `<span style="color:#B9770E;font-weight:700">⏸ En pause depuis le ${_dFr(k.pauseDepuis)}</span>` : ''}</div>
  <div class="sit-reste ${s.reste > 0 || (s.avance <= 0 && s.ech.length && s.ech[s.ech.length-1].offert) ? 'neg' : 'pos'}">${s.reste > 0 ? fmt(s.reste) + ' <small>MAD à payer</small>' : (s.avance > 0 ? 'Avance ' + fmt(s.avance) : (s.ech.length && s.ech[s.ech.length-1].offert ? '0 <small>MAD à payer (semaine offerte)</small>' : 'À jour ✓'))}</div>
  </div>
  <div class="strip">${strip || '<em>Première échéance le ' + k.debut + '</em>'}</div>
  <div class="sit-foot">
  <span>${s.ech.length} ${unit} échue(s) · ${fmt(s.du)} dû · ${fmt(s.totalPaye)} encaissé · ${s.nbImpayes} ${unit} non soldée(s)</span>
- <span>Dernier paiement : ${s.last ? s.last.date + ' (' + fmt(s.last.revenu) + ')' : 'aucun'} · Prochaine échéance : ${s.prochaine}</span>
- <span style="color:var(--text2)">📅 Semaine en cours : <b>${fmt(s.prochaineMontant)} MAD</b> prévisionnel — à payer le ${_dFr(s.prochaine)}</span>
+ <span>Dernier paiement : ${s.last ? s.last.date + ' (' + fmt(s.last.revenu) + ')' : 'aucun'}${s.pause ? '' : ' · Prochaine échéance : ' + s.prochaine}</span>
+ <span style="color:var(--text2)">${s.pause ? '⏸ Activité en pause : aucun loyer à payer' : `📅 Semaine en cours : <b>${fmt(s.prochaineMontant)} MAD</b> prévisionnel — à payer le ${_dFr(s.prochaine)}`}</span>
  </div>
  <div class="sit-actions">
  <button class="btn btn-sm" style="background:#2E5A8E;color:#fff" onclick="historiqueLocataire(${k.id})">📄 Historique / Situation</button>
@@ -1039,12 +1043,13 @@ function openContratModal(id) {
  document.getElementById('k-debut').value = k ? k.debut : today();
  document.getElementById('k-note').value = k ? (k.note || '') : '';
  document.getElementById('k-actif').checked = k ? k.actif !== false : true;
+ document.getElementById('k-pause').value = k ? (k.pauseDepuis || '') : '';
  openModal('modal-contrat');
 }
 function saveContrat() {
  const v = id => document.getElementById(id).value.trim();
  const obj = { locataire: v('k-locataire'), cafe: v('k-cafe'), loyer: parseFloat(v('k-loyer')) || 0,
- frequence: v('k-frequence'), debut: v('k-debut'), note: v('k-note'), actif: document.getElementById('k-actif').checked };
+ frequence: v('k-frequence'), debut: v('k-debut'), note: v('k-note'), actif: document.getElementById('k-actif').checked, pauseDepuis: v('k-pause') };
  if (!obj.locataire) { notify('Nom du locataire requis', 'err'); return; }
  if (obj.loyer <= 0) { notify('Loyer requis', 'err'); return; }
  if (!obj.debut) { notify('Date de début requise', 'err'); return; }
@@ -1121,7 +1126,7 @@ function _histHtml(k, forPrint) {
  return `
  <div class="hl-head">
  <div><div class="hl-name">${_esc(k.locataire)}</div>
- <div class="hl-sub">☕ ${_esc(k.cafe || '—')} · Loyer ${fmt(k.loyer)} MAD / ${unit.toLowerCase()} · Début du suivi : ${_dFr(k.debut)}</div></div>
+ <div class="hl-sub">☕ ${_esc(k.cafe || '—')} · Loyer ${fmt(k.loyer)} MAD / ${unit.toLowerCase()} · Début du suivi : ${_dFr(k.debut)}</div>${s.pause ? `<div class="hl-sub" style="color:#B9770E;font-weight:700">⏸ Activité en pause depuis le ${_dFr(k.pauseDepuis)} — aucun loyer dû pendant la pause</div>` : ''}</div>
  <div class="hl-sub" style="text-align:right">Situation au ${_dFr(today())}</div>
  </div>
  <table class="hl-tot"><tr>
@@ -1195,7 +1200,7 @@ function openContratDetail(id) {
  ${ligne('Emplacement', '☕ ' + _esc(k.cafe || '—'))}
  ${ligne('Loyer', fmt(k.loyer) + ' MAD / ' + (k.frequence === 'Mensuel' ? 'mois' : 'semaine'))}
  ${ligne('Reste à payer', `<span style="color:${st.reste > 0 ? 'var(--danger)' : 'var(--accent)'}">${fmt(Math.max(0, st.reste))} MAD</span>`)}
- ${ligne('Semaine en cours', fmt(st.prochaineMontant) + ' MAD prévisionnel — à payer le ' + _dFr(st.prochaine))}
+ ${st.pause ? ligne('Activité', '⏸ En pause depuis le ' + _dFr(k.pauseDepuis)) : ligne('Semaine en cours', fmt(st.prochaineMontant) + ' MAD prévisionnel — à payer le ' + _dFr(st.prochaine))}
  ${k.note ? ligne('Note', _esc(k.note)) : ''}
  <div class="modal-footer">
  <button class="btn btn-outline btn-sm" onclick="delContrat(${k.id})">🗑️</button>
@@ -1211,7 +1216,7 @@ function contratsSectionHtml() {
  return `<div class="card">
  <div class="card-title">📝 Contrats <button class="btn btn-sm" style="margin-left:auto;background:#6F4E37;color:#fff" onclick="openContratModal()">+ Contrat</button></div>
  ${list.length ? list.map(k => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;border-bottom:1px solid var(--border)">
- <b style="font-size:15px;cursor:pointer;text-decoration:underline dotted" title="Voir le détail" onclick="openContratDetail(${k.id})">${_esc(k.locataire)}</b>
+ <b style="font-size:15px;cursor:pointer;text-decoration:underline dotted" title="Voir le détail" onclick="openContratDetail(${k.id})">${_esc(k.locataire)}${k.pauseDepuis ? ' <small style="color:#B9770E">⏸ En pause</small>' : ''}</b>
  <button class="btn btn-sm" style="background:#2E5A8E;color:#fff" onclick="historiqueLocataire(${k.id})">📄 Historique</button>
  </div>`).join('') : '<div class="empty-state" style="padding:18px"><p>Aucun contrat.</p></div>'}
  </div>`;
