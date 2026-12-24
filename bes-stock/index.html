@@ -77,6 +77,7 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
 
 <section class="carte" data-p="produit"><form data-type="produit">
   <h2 class="large" id="p-titre" style="margin:0;font-size:18px"></h2>
+  <p class="aide large" id="p-bloque" hidden>Nom et unité bloqués : cet article a des mouvements. Pour un autre nom, crée un nouveau produit.</p>
   <label class="large">Désignation<input name="des" required maxlength="120"></label>
   <label>Catégorie<select name="cat"></select></label>
   <label>Unité<select name="unit"></select></label>
@@ -229,7 +230,10 @@ function fiche(p) {
   options(f.unit, u);
   $('p-titre').textContent = p ? 'Modifier ' + p.ref : 'Nouveau produit';
   if (p) ['des', 'cat', 'unit', 'seuil', 'fournisseur'].forEach(k => f[k].value = p[k] ?? '');
-  onglet('produit'); f.des.focus();
+  const bloque = !!(p && p.bloque); // article avec mouvements : nom et unité verrouillés
+  f.des.readOnly = bloque; [...f.unit.options].forEach(o => o.disabled = bloque && !o.selected);
+  $('p-bloque').hidden = !bloque;
+  onglet('produit'); (bloque ? f.seuil : f.des).focus();
 }
 document.querySelectorAll('form[data-type]').forEach(f => f.addEventListener('submit', async ev => {
   ev.preventDefault();

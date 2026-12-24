@@ -1070,6 +1070,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
     <button class="modal-close" onclick="closeModal('modal-stock')">&times;</button>
   </div>
   <input type="hidden" id="stock-edit-idx" value="-1">
+  <div id="s-histo" style="display:none;margin-bottom:14px;"></div>
   <div class="form-grid">
     <div class="fg"><label>Référence *</label><input id="s-ref" placeholder="BES-001"></div>
     <div class="fg"><label>Catégorie</label>
@@ -3671,7 +3672,61 @@ function openStockModal(idx) {
     document.getElementById('s-pu').value=p.pu; document.getElementById('s-four').value=p.fournisseur||'';
     document.getElementById('s-tva').value=(p.tvaRate!=null&&p.tvaRate!=='')?p.tvaRate:'';
   }
+  renderHistoProduit(idx===-1?null:D.stock[idx]);
   openM('modal-stock');
+}
+
+// Historique d'un article (mouvements + modifications de la fiche), affiché avant de le modifier
+function nbMouvements(ref) { return [...(D.entrees||[]),...(D.sorties||[])].filter(m=>m.produitRef===ref).length; }
+// Nouvel article à partir d'un article verrouillé : même fiche, nom à écrire, stock à 0
+function nouvelArticleDepuis() {
+  const p=D.stock[parseInt(document.getElementById('stock-edit-idx').value)];
+  if(!p) return;
+  openStockModal(-1);
+  document.getElementById('s-cat').value=catNorm(p.cat); document.getElementById('s-ref').value=genAutoRef(p.cat);
+  document.getElementById('s-des').value=p.des; document.getElementById('s-unit').value=p.unit;
+  document.getElementById('s-seuil').value=p.seuil; document.getElementById('s-pu').value=p.pu||0;
+  document.getElementById('s-four').value=p.fournisseur||''; document.getElementById('s-tva').value=p.tvaRate??'';
+  document.getElementById('s-des').focus(); document.getElementById('s-des').select();
+}
+function renderHistoProduit(p) {
+  const z=document.getElementById('s-histo');
+  // Article avec mouvements : référence, nom et unité verrouillés
+  const bloque=!!p && nbMouvements(p.ref)>0;
+  ['s-ref','s-des','s-unit'].forEach(id=>{ const el=document.getElementById(id); el.disabled=bloque; el.style.background=bloque?'#eef1f5':''; });
+  z.style.display=p?'block':'none';
+  if(!p) { z.innerHTML=''; return; }
+  const n3=x=>(Math.round((Number(x)||0)*1000)/1000).toLocaleString('fr-FR',{maximumFractionDigits:3});
+  const dF=d=>escSor(String(d||'').slice(0,10).split('-').reverse().join('/'))||'-';
+  const ent=(D.entrees||[]).filter(e=>e.produitRef===p.ref), sor=(D.sorties||[]).filter(s=>s.produitRef===p.ref);
+  const u=escSor(p.unit||''), tE=ent.reduce((s,e)=>s+(Number(e.qty)||0),0), tS=sor.reduce((s,x)=>s+(Number(x.qty)||0),0);
+  const ecart=(Number(p.qty)||0)-(tE-tS);
+  const mv=[...ent.map(e=>({d:e.date,id:e.id,t:'Entrée',q:e.qty,des:e.produitDes,x:[e.fournisseur,e.ref,e.note]})),
+            ...sor.map(s=>({d:s.date,id:s.id,t:'Sortie',q:s.qty,des:s.produitDes,x:[s.destination,s.detail,s.bs,s.note]}))]
+    .sort((a,b)=>String(b.d||'').localeCompare(String(a.d||''))||(Number(b.id)||0)-(Number(a.id)||0));
+  const boite='max-height:190px;overflow:auto;border:1px solid var(--border);border-radius:8px;margin-top:6px;';
+  let h='<div style="font-weight:700;font-size:13px;">Historique des mouvements ('+mv.length+')</div>';
+  if(!mv.length) h+='<div style="font-size:12px;color:var(--muted);margin-top:4px;">Aucun mouvement sur cet article.</div>';
+  else {
+    h+='<div style="font-size:12px;color:var(--muted);margin-top:4px;">Entrées : <b>'+n3(tE)+'</b> · Sorties : <b>'+n3(tS)+'</b> · En stock : <b>'+n3(p.qty)+' '+u+'</b></div>'
+      +(Math.abs(ecart)>0.001?'<div style="font-size:12px;color:var(--amber);margin-top:2px;">'+n3(Math.abs(ecart))+' '+u+(ecart>0?' en plus':' en moins')+' par rapport aux mouvements (quantité saisie directement dans la fiche).</div>':'')
+      +'<div style="'+boite+'"><table style="width:100%;font-size:12px;"><thead><tr><th>Date</th><th>Type</th><th>Quantité</th><th>Détail</th></tr></thead><tbody>'
+      +mv.map(m=>'<tr><td style="white-space:nowrap;">'+dF(m.d)+'</td><td>'+m.t+'</td><td style="font-weight:700;white-space:nowrap;color:var('+(m.t==='Entrée'?'--green':'--red')+');">'+(m.t==='Entrée'?'+':'−')+n3(m.q)+'</td><td>'
+        +escSor(m.x.filter(Boolean).join(' · '))+(m.des&&m.des!==p.des?'<div style="color:var(--amber);">Nom à cette date : '+escSor(m.des)+'</div>':'')+'</td></tr>').join('')
+      +'</tbody></table></div>'
+      +'<div style="font-size:12px;margin-top:8px;">Référence, nom et unité bloqués : cet article a des mouvements. Pour un autre nom, crée un nouvel article. <button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="nouvelArticleDepuis()">Créer un nouvel article</button></div>';
+  }
+  const md=p.modifs||[];
+  if(md.length) h+='<div style="font-weight:700;font-size:13px;margin-top:12px;">Modifications de la fiche ('+md.length+')</div><div style="'+boite+'padding:6px 10px;font-size:12px;">'
+    +md.map(m=>'<div style="padding:3px 0;"><span style="color:var(--muted);">'+escSor(new Date(m.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}))+'</span> — '
+      +m.ch.map(c=>escSor(c[0])+' : '+escSor(c[1]===''?'(vide)':c[1])+' → <b>'+escSor(c[2]===''?'(vide)':c[2])+'</b>').join(' ; ')+'</div>').join('')+'</div>';
+  z.innerHTML=h;
+}
+// Garde la trace de ce qui change dans la fiche (50 dernières modifications par article)
+function noterModifProduit(avant,apres) {
+  const ch=[['ref','Référence'],['des','Désignation'],['cat','Catégorie'],['unit','Unité'],['qty','Quantité'],['seuil','Seuil'],['pu','PU HT'],['tvaRate','TVA %'],['fournisseur','Fournisseur']]
+    .map(([k,l])=>[l,String(avant[k]??''),String(apres[k]??'')]).filter(c=>c[1]!==c[2]);
+  if(ch.length) apres.modifs=[{at:new Date().toISOString(),ch},...(avant.modifs||[])].slice(0,50);
 }
 
 function saveStock() {
@@ -3684,9 +3739,20 @@ function saveStock() {
     qty:parseFloat(document.getElementById('s-qty').value)||0,seuil:parseFloat(document.getElementById('s-seuil').value)||5,
     pu:parseFloat(document.getElementById('s-pu').value)||0,fournisseur:document.getElementById('s-four').value};
   if(tvaInput!=='') p.tvaRate=parseFloat(tvaInput);
-  // Préserver le PMP existant en cas de modification
-  if(editIdx>=0 && D.stock[editIdx].pmp!=null) p.pmp=D.stock[editIdx].pmp;
-  if(editIdx>=0) D.stock[editIdx]=p; else D.stock.push(p);
+  if(editIdx>=0) {
+    const old=D.stock[editIdx];
+    if(nbMouvements(old.ref) && (ref!==old.ref || des!==String(old.des||'').trim() || (p.unit!==old.unit && document.getElementById('s-unit').value!==''))) {
+      notify('Modification bloquée : cet article a des mouvements. Crée un nouvel article.','err'); return;
+    }
+    if(p.unit==='') p.unit=old.unit; // unité absente de la liste : inchangée
+    const neuf={...old,...p}; // garde le PMP et les autres informations de l'article
+    if(tvaInput==='') delete neuf.tvaRate;
+    noterModifProduit(old,neuf);
+    D.stock[editIdx]=neuf;
+  } else {
+    if(D.stock.some(x=>x.ref===ref || String(x.des||'').trim().toLowerCase()===des.toLowerCase())) { notify('Un article avec ce nom ou cette référence existe déjà','err'); return; }
+    D.stock.push(p);
+  }
   save(); closeModal('modal-stock'); notify('Produit enregistré ✅','ok'); renderStock(); renderStockStats(); renderDashboard();
 }
 
@@ -3743,7 +3809,7 @@ function adjStock(i) {
   if(v===null) return;
   const n=parseFloat(v);
   if(isNaN(n)){notify('Valeur invalide','err');return;}
-  D.stock[i].qty=n; save(); renderStock(); renderDashboard(); notify('Stock mis à jour ✅','ok');
+  const avant={...p}; p.qty=n; noterModifProduit(avant,p); save(); renderStock(); renderDashboard(); notify('Stock mis à jour ✅','ok');
 }
 
 function delStock(i) {
