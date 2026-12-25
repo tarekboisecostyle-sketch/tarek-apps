@@ -748,7 +748,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
               </div>
               <div id="inv-prochaine-echeance" style="font-size:11px;color:var(--muted);margin-bottom:10px;padding:6px 10px;background:#f0f4f8;border-radius:6px;"></div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn btn-outline btn-sm" onclick="imprimerFeuilleInventaire('periodique')">🖨️ Imprimer la feuille</button>
+                <button class="btn btn-outline btn-sm" onclick="choisirImpressionInventaire('periodique')">🖨️ Imprimer la feuille</button>
                 <button class="btn btn-primary btn-sm" onclick="ouvrirSaisieInventaire('periodique')">📝 Saisir l'inventaire</button>
               </div>
             </div>
@@ -782,7 +782,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
                 </div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn btn-outline btn-sm" onclick="imprimerFeuilleInventaire('inopine')">🖨️ Imprimer la feuille</button>
+                <button class="btn btn-outline btn-sm" onclick="choisirImpressionInventaire('inopine')">🖨️ Imprimer la feuille</button>
                 <button class="btn btn-amber btn-sm" onclick="ouvrirSaisieInventaire('inopine')">🔍 Lancer le contrôle</button>
               </div>
             </div>
@@ -3453,7 +3453,40 @@ function renderInventaireHist() {
   voirDetailHistorique(parseInt(idx));
 }
 
-function imprimerFeuilleInventaire(typeInv) {
+// ── Choix avant impression : catégories cochées, feuilles séparées ou regroupées ──
+const catInv = p => catNorm(p.cat)||'Sans catégorie';
+function catsInventaire(){ return [...new Set(D.stock.map(catInv))].sort((a,b)=>a.localeCompare(b,'fr')); }
+function choisirImpressionInventaire(typeInv) {
+  if(!D.stock.length){notify('Aucun produit en stock','err');return;}
+  let mode='groupe'; try{ mode=localStorage.getItem('bes_impr_inv')||'groupe'; }catch(e){}
+  const vieux=document.getElementById('modal-impr-inv'); if(vieux) vieux.remove();
+  const ov=document.createElement('div'); ov.className='modal-overlay open'; ov.id='modal-impr-inv';
+  const choix=(v,titre,txt)=>`<label style="display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;">
+      <input type="radio" name="ii-mode" value="${v}" ${mode===v?'checked':''} style="margin-top:3px;width:auto;"><span><strong>${titre}</strong><br><span style="font-size:12.5px;color:var(--muted);">${txt}</span></span></label>`;
+  ov.innerHTML=`<div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="ii-t">
+    <div class="modal-hdr"><div class="modal-title" id="ii-t">Imprimer l'inventaire ${typeInv==='periodique'?'périodique':'inopiné'}</div><button class="modal-close" data-f aria-label="Fermer">&times;</button></div>
+    <div style="font-weight:700;margin-bottom:8px;">Présentation</div>
+    ${choix('groupe','Tout regroupé','Les catégories se suivent sur les mêmes feuilles (moins de papier)')}
+    ${choix('separe','Une feuille par catégorie','Chaque catégorie a ses propres feuilles, à donner à une personne')}
+    <div style="font-weight:700;margin:14px 0 6px;display:flex;justify-content:space-between;gap:8px;">Catégories
+      <span><button type="button" class="btn btn-outline btn-sm" data-tout="1">Tout cocher</button> <button type="button" class="btn btn-outline btn-sm" data-tout="0">Tout décocher</button></span></div>
+    <div style="max-height:260px;overflow:auto;">${catsInventaire().map(c=>`<label style="display:flex;gap:9px;align-items:center;padding:7px 2px;border-bottom:1px solid #eef1f4;cursor:pointer;">
+      <input type="checkbox" class="ii-cat" value="${escSor(c)}" checked style="width:auto;"><span style="flex:1;">${escSor(c)}</span><small style="color:var(--muted);">${D.stock.filter(p=>catInv(p)===c).length} article(s)</small></label>`).join('')}</div>
+    <div class="modal-foot"><button class="btn btn-outline" data-f>Annuler</button><button class="btn btn-primary" id="ii-ok">Imprimer ou PDF</button></div></div>`;
+  document.body.appendChild(ov);
+  const cases=()=>[...ov.querySelectorAll('.ii-cat')], maj=()=>{ ov.querySelector('#ii-ok').disabled=!cases().some(x=>x.checked); };
+  ov.addEventListener('change',maj);
+  ov.addEventListener('click',e=>{
+    if(e.target===ov||e.target.closest('[data-f]')){ ov.remove(); return; }
+    const t=e.target.closest('[data-tout]'); if(t){ cases().forEach(x=>x.checked=t.dataset.tout==='1'); maj(); return; }
+    if(e.target.id!=='ii-ok') return;
+    const m=ov.querySelector('[name=ii-mode]:checked').value, cats=cases().filter(x=>x.checked).map(x=>x.value);
+    try{ localStorage.setItem('bes_impr_inv',m); }catch(_){}
+    ov.remove(); imprimerFeuilleInventaire(typeInv,m,cats);
+  });
+}
+
+function imprimerFeuilleInventaire(typeInv, mode, cats) {
   if(!D.stock.length){notify('Aucun produit en stock','err');return;}
   if(!D.inventaires) D.inventaires=[];
 
@@ -3471,21 +3504,19 @@ function imprimerFeuilleInventaire(typeInv) {
   const logoEl = document.querySelector('img[alt="BES Logo"]');
   const logoSrc = logoEl ? logoEl.src : '';
 
-  // ── Lignes du tableau ──
-  const lignesHTML = D.stock.map((prod, idx) => {
-    const conso = calculerConsommation(prod.ref, depuisDate||null, null);
-    const pmp   = prod.pmp||prod.pu||0;
-    const bg    = idx%2===0 ? '#fff' : '#f7f9fc';
-    return `<tr style="background:${bg};">
-      <td style="text-align:center;font-size:10px;color:#555;font-family:monospace;border:1px solid #d0d9e6;padding:8px 6px;">${prod.ref}</td>
-      <td style="font-weight:600;border:1px solid #d0d9e6;padding:8px 10px;">${prod.des}</td>
-      <td style="text-align:center;border:1px solid #d0d9e6;padding:8px 6px;"><span style="background:#f1f5f9;padding:2px 7px;border-radius:10px;font-size:10px;">${prod.cat}</span></td>
-      <td style="text-align:center;border:1px solid #d0d9e6;padding:8px 6px;">${prod.unit}</td>
-      <td style="text-align:center;font-weight:700;color:#2E5A8E;font-family:monospace;border:1px solid #d0d9e6;padding:8px 6px;background:#CFE2F3;">${prod.qty}</td>
-      <td style="background:#fffde7;border:2px solid #f59e0b;padding:8px 6px;"></td>
-      <td style="border:1px solid #d0d9e6;padding:8px 6px;"></td>
-    </tr>`;
-  }).join('');
+  // ── Lignes du tableau, par catégorie ──
+  const separe = mode==='separe';
+  const groupes = (cats||catsInventaire()).map(c=>({cat:c, L:D.stock.filter(x=>catInv(x)===c).sort((x,y)=>String(x.des).localeCompare(String(y.des),'fr',{numeric:true}))})).filter(g=>g.L.length);
+  const nbArticles = groupes.reduce((t,g)=>t+g.L.length,0);
+  if(!nbArticles){notify('Aucun article à imprimer','err');return;}
+  const lignesDe = L => L.map((prod, idx) => `<tr style="background:${idx%2===0?'#fff':'#f7f9fc'};">
+      <td style="text-align:center;font-size:10px;color:#555;font-family:monospace;border:1px solid #d0d9e6;padding:6px;">${escSor(prod.ref)}</td>
+      <td style="font-weight:600;border:1px solid #d0d9e6;padding:6px 10px;">${escSor(prod.des)}</td>
+      <td style="text-align:center;border:1px solid #d0d9e6;padding:6px;">${escSor(prod.unit)}</td>
+      <td style="text-align:center;font-weight:700;color:#2E5A8E;font-family:monospace;border:1px solid #d0d9e6;padding:6px;background:#CFE2F3;">${prod.qty}</td>
+      <td style="background:#fffde7;border:2px solid #f59e0b;padding:6px;"></td>
+      <td style="border:1px solid #d0d9e6;padding:6px;"></td>
+    </tr>`).join('');
 
   // ── Infos spécifiques par type ──
   const infosBlocHTML = isPer ? `
@@ -3531,18 +3562,7 @@ function imprimerFeuilleInventaire(typeInv) {
   const badgeLabel = isPer ? '📅 INVENTAIRE PÉRIODIQUE' : '⚡ INVENTAIRE INOPINÉE';
   const borderColor = isPer ? '#2E5A8E' : '#d97706';
 
-  const html = `<!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"><title>Inventaire ${isPer?'Périodique':'Inopinée'} — BES</title>
-<style>
-  @page{size:A4;margin:12mm 14mm 20mm 14mm;}
-  @media print{html{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}
-  *{margin:0;padding:0;box-sizing:border-box;}
-  body{font-family:Arial,sans-serif;font-size:11px;color:#1a1a1a;background:#fff;}
-  table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px;}
-  thead th{padding:8px;font-size:10px;font-weight:700;letter-spacing:.3px;border:1px solid #1e3a5e;}
-  .legal{position:fixed;bottom:0;left:0;right:0;border-top:1.5px solid ${borderColor};padding:5px 14mm;font-size:8px;color:#777;text-align:center;background:#fff;line-height:1.5;}
-</style></head><body>
-
+  const pageHTML = (titreCat, nb, corps, saut) => `<section${saut?' style="break-before:page;page-break-before:always;"':''}>
 <!-- EN-TÊTE -->
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:2px solid ${borderColor};">
   <div style="display:flex;align-items:center;gap:12px;">
@@ -3555,7 +3575,8 @@ function imprimerFeuilleInventaire(typeInv) {
   <div style="text-align:right;">
     <div style="font-size:17px;font-weight:700;color:#1a1a1a;">FEUILLE D'INVENTAIRE</div>
     <div style="display:inline-block;padding:4px 14px;border-radius:20px;font-size:12px;font-weight:700;margin-top:5px;${badgeStyle}">${badgeLabel}</div>
-    <div style="font-size:10px;color:#777;margin-top:4px;">Édité le ${dateAujourdhui} — ${D.stock.length} article(s)</div>
+    ${titreCat?`<div style="font-size:14px;font-weight:700;margin-top:5px;">${escSor(titreCat)}</div>`:''}
+    <div style="font-size:10px;color:#777;margin-top:4px;">Édité le ${dateAujourdhui} — ${nb} article(s)</div>
   </div>
 </div>
 
@@ -3565,26 +3586,24 @@ ${infosBlocHTML}
 <!-- TABLEAU -->
 <table>
   <thead>
+    ${titreCat?`<tr><th colspan="6" style="text-align:left;background:#1e3a5e;color:#fff;font-size:11px;">${escSor(titreCat)}</th></tr>`:''}
     <tr>
       <th style="width:9%;text-align:center;background:#2E5A8E;color:#fff;">RÉFÉRENCE</th>
-      <th style="width:32%;text-align:left;background:#2E5A8E;color:#fff;">DÉSIGNATION</th>
-      <th style="width:12%;text-align:center;background:#2E5A8E;color:#fff;">CATÉGORIE</th>
+      <th style="width:42%;text-align:left;background:#2E5A8E;color:#fff;">DÉSIGNATION</th>
       <th style="width:5%;text-align:center;background:#2E5A8E;color:#fff;">UNITÉ</th>
       <th style="width:10%;text-align:center;background:#CFE2F3;color:#1e3a5e;">STOCK<br>THÉORIQUE</th>
       <th style="width:14%;text-align:center;background:#f59e0b;color:#fff;">QTÉ RÉELLE<br>✍️ À SAISIR</th>
       <th style="width:10%;text-align:center;background:#fee2e2;color:#991b1b;">ÉCART</th>
     </tr>
   </thead>
-  <tbody>
-    ${lignesHTML}
-    <tr><td colspan="7" style="border:1px solid #d0d9e6;padding:7px;color:#94a3b8;font-style:italic;text-align:center;font-size:10px;">— Lignes supplémentaires —</td></tr>
-    <tr><td colspan="7" style="border:1px solid #d0d9e6;padding:14px;"></td></tr>
-    <tr><td colspan="7" style="border:1px solid #d0d9e6;padding:14px;"></td></tr>
-  </tbody>
-</table>
-
-<!-- SIGNATURES -->
-<div style="display:flex;gap:16px;margin-top:8px;">
+  ${corps}
+  <tbody style="break-inside:avoid;page-break-inside:avoid;">
+    <tr><td colspan="6" style="border:1px solid #d0d9e6;padding:7px;color:#94a3b8;font-style:italic;text-align:center;font-size:10px;">— Lignes supplémentaires —</td></tr>
+    <tr><td colspan="6" style="border:1px solid #d0d9e6;padding:14px;"></td></tr>
+    <tr><td colspan="6" style="border:1px solid #d0d9e6;padding:14px;"></td></tr>
+    <!-- SIGNATURES : gardées avec les lignes vides, jamais seules sur une feuille -->
+    <tr><td colspan="6" style="border:none;padding:8px 0 0;">
+<div style="display:flex;gap:16px;">
   <div style="flex:1;border:1px solid #d0d9e6;border-radius:6px;padding:8px 12px;min-height:50px;">
     <div style="font-size:10px;font-weight:700;color:#6b7c93;margin-bottom:4px;">${isPer?'✅ Inventaire validé par :':'⚡ Contrôle réalisé par :'}</div>
   </div>
@@ -3592,6 +3611,27 @@ ${infosBlocHTML}
     <div style="font-size:10px;font-weight:700;color:#6b7c93;margin-bottom:4px;">📋 ${isPer?'Observations / Remarques :':'Anomalies constatées / Observations :'}</div>
   </div>
 </div>
+    </td></tr>
+  </tbody>
+</table>
+</section>`;
+  const pages = separe
+    ? groupes.map((g,i)=>pageHTML(g.cat, g.L.length, `<tbody>${lignesDe(g.L)}</tbody>`, i>0)).join('')
+    : pageHTML('', nbArticles, groupes.map(g=>`<tbody><tr style="break-after:avoid;page-break-after:avoid;"><td colspan="6" style="background:#dfe7f1;color:#1e3a5e;font-weight:700;border:1px solid #9fb3cc;padding:6px 10px;">${escSor(g.cat)} (${g.L.length})</td></tr>${lignesDe(g.L)}</tbody>`).join(''), false);
+
+  const html = `<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><title>Inventaire ${isPer?'Périodique':'Inopinée'} — BES</title>
+<style>
+  @page{size:A4;margin:12mm 14mm 20mm 14mm;}
+  @media print{html{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:Arial,sans-serif;font-size:11px;color:#1a1a1a;background:#fff;}
+  table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px;}
+  thead th{padding:8px;font-size:10px;font-weight:700;letter-spacing:.3px;border:1px solid #1e3a5e;}
+  .legal{position:fixed;bottom:0;left:0;right:0;border-top:1.5px solid ${borderColor};padding:5px 14mm;font-size:8px;color:#777;text-align:center;background:#fff;line-height:1.5;}
+</style></head><body>
+
+${pages}
 
 <!-- PIED DE PAGE -->
 <div class="legal">
