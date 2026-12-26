@@ -53,6 +53,10 @@ Onglet « Vue 3D » à côté du plan coté (Three.js, chargé depuis internet l
 - Projets à plusieurs produits (cuisine) : « tout le projet » affiche tous les caissons à leur place ; cliquer un caisson l'ouvre dans le formulaire
 - Fiche imprimée (case « Ajouter le montage en 3D », cochée par défaut) : page « Montage en 3D » par caisson, avec les pièces écartées et numérotées comme la liste de débit, le meuble monté en petit et la liste des pièces du caisson ; page « Vue 3D du projet » pour les cuisines et ensembles
 
+## Images + vidéo 3D (Blender)
+
+Bouton « Images + vidéo 3D » de la Vue 3D : envoie les pièces calculées (mêmes cotes que le débit) au service « Atelier 3D » du PC de l'atelier, qui rend avec Blender 4 images (deux cotées) et une vidéo de 14 s. Le service écoute seulement sur ce PC et doit être ouvert ; sans lui, un message l'indique et rien d'autre ne change.
+
 ## Relevé de chantier
 
 Méthode en 3 étapes : 1. **Espace** (type de pièce, longueur × largeur, plafond) · 2. **Zones** de produit le long des murs (longueur, profondeur, hauteur) · 3. **Détailler** : la fiche s'ouvre avec la longueur de la zone et vérifie que caissons bas, colonnes, vides (et hauts) retombent exactement sur la mesure relevée (boutons « + caisson / + espace vide du reste »).

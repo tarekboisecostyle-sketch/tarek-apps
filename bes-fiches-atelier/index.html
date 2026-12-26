@@ -732,6 +732,8 @@ tr.drow.on td{background:#ffe2c6;color:#121212}
           <label class="v3d-sel" id="v3dScopeW" hidden>Afficher
             <select id="v3dScope"><option value="one">ce caisson</option><option value="all">tout le projet</option></select></label>
           <button type="button" class="btn v3d-rbtn" id="v3dRender" aria-pressed="false">Rendu client</button>
+          <button type="button" class="btn v3d-rbtn" id="a3dGo" title="Blender sur le PC : images réalistes, cotes et vidéo">Images + vidéo 3D</button>
+          <span class="hint" id="a3dMsg" role="status"></span>
           <label class="v3d-sel v3d-rd" hidden>Finition façades
             <select id="v3dFin"><option value="auto">selon la matière choisie</option><option value="blanc">Blanc mat</option><option value="creme">Crème</option><option value="chene">Chêne</option><option value="noyer">Noyer</option><option value="gris">Gris brillant</option><option value="noir">Noir mat</option><option value="sauge">Vert sauge</option></select></label>
           <label class="v3d-sel v3d-rd" hidden>Plan de travail
@@ -2438,6 +2440,36 @@ $('#v3dShot').addEventListener('click',()=>{const t=V3.three;if(!t)return;const 
   const a=document.createElement('a');a.href=url;a.download=('rendu-'+(($('#inChantier')||{}).value||'projet')+'-'+(($('#pjName')||{}).value||'')).replace(/[^\w\-]+/g,'_').replace(/_+$/,'')+'.png';document.body.appendChild(a);a.click();a.remove();});
 $('#v3dExp').addEventListener('input',e=>{V3.exp=+e.target.value;v3dBuild();v3dSetCam(V3.view,false);});
 $('#v3dScope').addEventListener('change',e=>{V3.scope=e.target.value;V3.framed=false;V3.sel=null;v3dBuild();v3dInfo();});
+/* ---------- Atelier 3D : envoie les pièces calculées à Blender sur ce PC (BES/3D/atelier_3d) ---------- */
+const A3D='http://127.0.0.1:8790';
+function a3dProjet(){if(KIT)snapModule();
+  const sets=KIT&&KIT.res&&KIT.pos?snapSetsAll(KIT.res):[{r:last,mod:null,ox:0,oy:0,oz:0}],nB=KIT&&KIT.lside==='d'?[-1,0]:[1,0];
+  const fin=V3.fin!=='auto'?V3.fin:/gris/i.test(R.matF||'')?'gris':/noir/i.test(R.matF||'')?'noir':/noyer/i.test(R.matF||'')?'noyer':/ch[eê]ne|bois/i.test(R.matF||'')?'chene':'blanc';
+  const parts=v3dAllParts(sets).map(p=>{const ox=p.ox||0,oy=p.oy||0,oz=p.oz||0,mod=p.mod??0;
+    const q={id:p.id,k:p.kind,mod,comp:p.comp??(p.front?p.front.comp:-1),nom:((KIT&&KIT.mods[p.mod]?KIT.mods[p.mod].rep+' ':'')+(p.key?T[p.key].fr:p.id)).trim()};
+    if(p.col!=null)q.col=p.col;if(p.metal)q.metal=1;if(p.gloss)q.gloss=1;
+    const c=p.cyl||(p.rod?{cx:(p.x0+p.x1)/2,cy:p.y,cz:p.z,r:12,len:p.x1-p.x0,axis:'x'}:p.foot?{cx:p.x,cy:p.h/2,cz:p.z,r:20,len:p.h,axis:'y'}:null);
+    if(c)q.cyl={cx:ox+c.cx,cy:oy+c.cy,cz:oz+c.cz,r:c.r,len:c.len,axis:c.axis};
+    else Object.assign(q,{x:ox+p.x0,y:oy+p.y0,z:oz+p.z0,w:p.x1-p.x0,h:p.y1-p.y0,d:p.z1-p.z0});
+    if(p.wallB)q.n=nB;
+    const f=p.front;
+    if(f&&f.type==='porte'){if(f.slide){q.ouv='S';const g=p.res.g,k=g.fronts.indexOf(f);q.glisse=k%2?g.fronts[k-1].x-f.x:0;}else q.ouv=f.hinge||'L';}
+    if(f&&f.type==='tiroir')q.tir=mod+'-'+p.id.split('fr-')[1];
+    if(p.drawer!=null)q.tir=mod+'-'+p.drawer;
+    return q;});
+  const mods=sets.filter(st=>!(st.r.vide&&!(st.r.m&&st.r.m.app))).map(st=>{const D=v3dDims(st.r),m=st.r.m,g=st.r.g,t=m&&m.type,e=R.ep;
+    return {i:st.mod??0,rep:m?m.rep:(S.produit||''),mur:st.wall||'A',rang:(m&&m.row)||'',x:st.ox||0,y:st.oy||0,z:st.oz||0,w:t==='joue'?e:D.L,h:t==='tablette'?e:D.H,p:t==='panneau'?e:D.P,
+      comps:g&&g.comps?g.comps.map((c,i)=>{const zs=[];let y=D.sc+e;(c.zones||[]).forEach(h=>{zs.push([y,h]);y+=h+e;});return {i,x:c.x,w:c.w,zones:zs};}):[]};});
+  const nom=[($('#inChantier').value||'').trim(),($('#pjName').value||'').trim()].filter(Boolean).join(' ')||modeLb[KIT?KIT.mode:CUR_MODE]||'projet';
+  return {v:1,nom,fin,top:V3.topFin,cote_b:KIT&&KIT.lside==='d'?'d':'g',parts,mods};}
+$('#a3dGo').addEventListener('click',async()=>{const b=$('#a3dGo'),msg=t=>{$('#a3dMsg').textContent=t;};
+  let pj;try{pj=a3dProjet();}catch(e){console.error(e);msg('Le projet ne peut pas être envoyé : vérifiez les mesures.');return;}
+  const w=window.open('','_blank');b.disabled=true;msg('Envoi à Blender…');
+  try{const r=await fetch(A3D+'/api/projets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pj)}),d=await r.json();
+    if(!r.ok)throw Object.assign(new Error(d.erreur||'refusé'),{srv:1});
+    if(w)w.location=d.page;msg(w?'Lancé : le résultat s’affiche dans le nouvel onglet.':'Lancé : ouvrez '+d.page);}
+  catch(e){if(w)w.close();msg(e.srv?'Atelier 3D : '+e.message:'Atelier 3D ne répond pas : sur le PC, ouvrez « Lancer Atelier 3D » puis recliquez.');}
+  b.disabled=false;});
 /* clic sur une ligne du débit → la pièce s'allume dans la 3D */
 $('#debit').addEventListener('click',e=>{const tr=e.target.closest('tr.drow');if(!tr)return;const n=+tr.dataset.n,rep=tr.dataset.rep;
   const go=()=>{if($('#v3dWrap').hidden)v3dShowTab('3d');
