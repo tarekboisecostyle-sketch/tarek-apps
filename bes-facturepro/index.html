@@ -672,7 +672,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
                 </select>
               </div>
               <button class="btn btn-sm" id="btn-lier-sor" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;font-weight:700;" onclick="openLierSorties()">🔗 Lier au chantier (<span id="nb-sel-sor">0</span>)</button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="ouvrirImpressionStock()">Imprimer</button><button class="btn btn-primary btn-sm" onclick="openSortieModal()">+ Sortie</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="ouvrirImpressionStock()">Imprimer la liste</button><button class="btn btn-primary btn-sm" onclick="openSortieModal()">+ Sortie</button>
             </div>
           </div>
           <div class="sg-bar">
@@ -4751,6 +4751,79 @@ function sorGroupeDe(s){
   if(c&&c!=='CHANTIER À PRÉCISER') return c;
   return s.destination==='Atelier'||s.destination==='Autres' ? s.destination : 'Chantier non précisé';
 }
+// ── Impression par chantier ou par bon (une ou plusieurs lignes cochées) ──
+var sorGroupes=new Map(), selGroupes=new Set(), sorAvecPrix=true;
+const SOR_SANS=['Atelier','Autres','Chantier non précisé','Ajustement inventaire'];
+function sorTTC(s){ const p=D.stock.find(x=>x.ref===s.produitRef); return ht2ttc((Number(s.qty)||0)*prixSortieHT(s),p?tauxTvaProduit(p):tauxTvaGlobal()); }
+function majSelGroupes(){
+  [...selGroupes].forEach(k=>{ if(!sorGroupes.has(k)) selGroupes.delete(k); });
+  const n=selGroupes.size, i=document.getElementById('sg-imp'), f=document.getElementById('sg-fus'), t=document.getElementById('sg-tout');
+  if(i){ i.disabled=!n; i.textContent='Imprimer la sélection ('+n+')'; }
+  if(f) f.style.display=sorVue==='chantier'&&n>1?'':'none';
+  if(t){ t.checked=n>0&&n===sorGroupes.size; t.indeterminate=n>0&&n<sorGroupes.size; }
+}
+function htmlFichesSorties(cles,avecPrix){
+  const e=escSor, bon=sorVue==='bon'||cles.some(k=>trouverBon(k,true)===k), u=a=>[...new Set(a.filter(Boolean))], qte=n=>(Number(n)||0).toLocaleString('fr-FR',{maximumFractionDigits:3});
+  const mo=(document.getElementById('flt-mois-sor')||{}).value||'', nCol=avecPrix?7:5;
+  const calc=L=>L.reduce((t,s)=>{ const ht=(Number(s.qty)||0)*prixSortieHT(s); t.ht+=ht; t.ttc+=sorTTC(s); if(!(prixSortieHT(s)>0)) t.manque++; return t; },{ht:0,ttc:0,manque:0});
+  const alerte=n=>n?'<p class="al">'+n+' ligne(s) sans prix dans le stock : total incomplet</p>':'';
+  const tete=t=>'<header><img src="'+BES_LOGO_SOR+'" alt="BES"><div><h1>'+e(t)+'</h1><div>Imprimé le '+dFrS(today())+(mo?' · mois '+e(mo.split('-').reverse().join('/')):'')+'</div></div></header>';
+  const blocs=cles.filter(k=>sorGroupes.has(k)).map(k=>({k,L:sorGroupes.get(k).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''))}));
+  const fiches=blocs.map(({k,L})=>{
+    const T=calc(L), j=L.map(s=>s.date).filter(Boolean).sort(), info=[
+      bon?['Chantier',u(L.map(s=>sorNormCh(chantierDe(s)))).join(', ')]:['Bons',u(L.map(s=>s.bs)).sort().join(', ')],
+      ['Pris par',u(L.map(s=>sorNormNom(personneDe(s)))).join(', ')],
+      ['Période',j.length?dFrS(j[0])+(j[j.length-1]!==j[0]?' au '+dFrS(j[j.length-1]):''):''],
+      ['Note',u(L.map(s=>String(s.note||'').trim().toUpperCase())).slice(0,4).join(', ')]].filter(x=>x[1]);
+    const parties=SOR_PARTIES.map((t,n)=>{ const P=L.filter(s=>sorPartie(s)===n); if(!P.length) return '';
+      return '<tr class="gr"><td colspan="'+nCol+'">'+t+' ('+P.length+')</td></tr>'+P.map(s=>{ const p=D.stock.find(x=>x.ref===s.produitRef)||{}, q=Number(s.qty)||0, v=sorTTC(s), ok=prixSortieHT(s)>0;
+        return '<tr><td>'+dFrS(s.date)+'</td><td>'+e(s.bs||'-')+'</td><td><b>'+e(s.produitDes||p.des)+'</b></td><td>'+e(p.unit||'')+'</td><td class="n">'+qte(q)+'</td>'+(avecPrix?'<td class="n">'+(ok?fmt(q?v/q:0):'prix ?')+'</td><td class="n"><b>'+(ok?fmt(v):'-')+'</b></td>':'')+'</tr>'; }).join('')+
+        (avecPrix?'<tr class="st"><td colspan="6">Sous-total</td><td class="n">'+fmt(calc(P).ttc)+'</td></tr>':''); }).join('');
+    return '<section>'+tete((bon?'Bon de sortie : ':'Sorties du chantier : ')+k)+'<dl>'+info.map(x=>'<div><dt>'+x[0]+'</dt><dd>'+e(x[1])+'</dd></div>').join('')+'</dl><table><thead><tr><th>Date</th><th>N° bon</th><th>Article</th><th>Unité</th><th class="n">Qté</th>'+(avecPrix?'<th class="n">P.U TTC</th><th class="n">Valeur TTC</th>':'')+'</tr></thead><tbody>'+parties+'</tbody></table>'+
+      (avecPrix?'<div class="tot"><span>Total HT <b>'+fmt(T.ht)+'</b></span><span>TVA <b>'+fmt(T.ttc-T.ht)+'</b></span><span class="ttc">Total TTC <b>'+fmt(T.ttc)+' MAD</b></span></div>'+alerte(T.manque):'')+'</section>';
+  });
+  if(avecPrix&&blocs.length>1){
+    const G=calc(blocs.flatMap(b=>b.L));
+    fiches.unshift('<section>'+tete('Récapitulatif des sorties')+'<table><thead><tr><th>'+(bon?'Bon':'Chantier')+'</th><th class="n">Lignes</th><th class="n">Valeur HT</th><th class="n">Valeur TTC</th></tr></thead><tbody>'+blocs.map(b=>{ const T=calc(b.L); return '<tr><td><b>'+e(b.k)+'</b>'+(T.manque?' ('+T.manque+' sans prix)':'')+'</td><td class="n">'+b.L.length+'</td><td class="n">'+fmt(T.ht)+'</td><td class="n"><b>'+fmt(T.ttc)+'</b></td></tr>'; }).join('')+'</tbody></table><div class="tot"><span>Total HT <b>'+fmt(G.ht)+'</b></span><span class="ttc">Total TTC <b>'+fmt(G.ttc)+' MAD</b></span></div>'+alerte(G.manque)+'</section>');
+  }
+  return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+e((blocs.length===1?'Sorties '+blocs[0].k:'Sorties '+blocs.length+(bon?' bons':' chantiers'))+' '+today())+'</title><style>@page{size:A4;margin:12mm}*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font:11.5px Arial,sans-serif;color:#1a1a1a;margin:0}section+section{break-before:page}header{display:flex;align-items:center;gap:14px;border-bottom:2px solid #2E5A8E;padding-bottom:9px}header img{height:58px}header>div{margin-left:auto;text-align:right}h1{font-size:18px;margin:0 0 4px;color:#2E5A8E}dl{display:flex;flex-wrap:wrap;gap:6px 26px;margin:10px 0}dt{font-size:10px;color:#667}dd{margin:0;font-weight:700}table{width:100%;border-collapse:collapse;margin-top:8px}thead{display:table-header-group}tr{break-inside:avoid}th{background:#2E5A8E;color:#fff;text-align:left;padding:6px}td{border-bottom:1px solid #ccc;padding:6px}.n{text-align:right;white-space:nowrap}.gr td{background:#e9eef5;color:#2E5A8E;font-weight:700;break-after:avoid}.st td{font-weight:700;background:#f6f7f9}.tot{display:flex;justify-content:flex-end;gap:24px;align-items:center;margin-top:12px;font-size:13px;break-inside:avoid}.ttc{background:#2E5A8E;color:#fff;padding:8px 12px}.al{text-align:right;color:#b91c1c;font-weight:700}</style></head><body>'+fiches.join('')+'</body></html>';
+}
+function imprimerGroupesSorties(cles){
+  if(!cles.length) return;
+  const w=window.open('','_blank','width=1000,height=1100');
+  if(!w){ notify('Autorise les pop-up pour imprimer','err'); return; }
+  w.document.open(); w.document.write(htmlFichesSorties(cles,sorAvecPrix).replace('</body>','<script>setTimeout(function(){window.print()},400)<\/script></body>')); w.document.close();
+}
+// Même chantier écrit de plusieurs façons : toutes ses sorties prennent le nom choisi
+function fusionnerChantiers(cles,cible){
+  const dest=sorGroupes.get(cible)||[], lie=dest.find(s=>s.chantierId), nom=chantierDe(lie||dest[0]||{}); if(!nom) return 0;
+  let n=0;
+  cles.filter(k=>k!==cible).forEach(k=>(sorGroupes.get(k)||[]).forEach(s=>{
+    const qui=personneDe(s);
+    if(!s.chantierAvant) s.chantierAvant=chantierDe(s);
+    s.detail=s.personne!=null?nom:(qui?qui+' — ':'')+nom;
+    if(lie){ s.chantierId=lie.chantierId; s.chantierNom=lie.chantierNom; } else { delete s.chantierId; delete s.chantierNom; }
+    s.corrigeLe=new Date().toISOString(); n++;
+  }));
+  return n;
+}
+function ouvrirFusionChantiers(){
+  const L=[...selGroupes];
+  if(L.some(k=>SOR_SANS.includes(k))){ notify('« '+L.find(k=>SOR_SANS.includes(k))+' » n\'est pas un chantier : décoche-le','err'); return; }
+  const lies=L.filter(k=>sorGroupes.get(k).some(s=>s.chantierId)), choix=(lies.length?lies:L).sort((a,b)=>sorGroupes.get(b).length-sorGroupes.get(a).length);
+  const ov=document.createElement('div'); ov.className='modal-overlay open'; ov.id='modal-fusion';
+  ov.innerHTML='<div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="fu-t"><div class="modal-hdr"><div class="modal-title" id="fu-t">Réunir '+L.length+' chantiers</div><button class="modal-close" data-f aria-label="Fermer">&times;</button></div><div class="modal-body" style="padding:16px;"><p style="margin:0 0 12px;">C\'est le même chantier ? Choisis le nom à garder :</p>'+
+    choix.map((k,i)=>'<label style="display:flex;gap:10px;align-items:center;padding:9px 0;cursor:pointer;"><input type="radio" name="fu" value="'+escSor(k)+'"'+(i?'':' checked')+'><b>'+escSor(k)+'</b><span style="color:var(--muted);margin-left:auto;">'+sorGroupes.get(k).length+' ligne(s)</span></label>').join('')+
+    '</div><div class="modal-foot"><button class="btn btn-outline" data-f>Annuler</button><button class="btn btn-primary" data-ok>Réunir</button></div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click',e=>{
+    if(e.target===ov||e.target.closest('[data-f]')){ ov.remove(); return; }
+    if(!e.target.closest('[data-ok]')) return;
+    const cible=ov.querySelector('input[name=fu]:checked').value, n=fusionnerChantiers(L,cible);
+    ov.remove(); if(!n) return;
+    save(); selGroupes.clear(); notify(n+' ligne(s) mises sous « '+cible+' »','ok'); renderSorties();
+  });
+}
 // Affiche la liste des groupes et renvoie true ; sinon réduit « list » au groupe ouvert et renvoie false (tableau détaillé)
 function renderSortiesGroupes(list,bonQ){
   const bon=sorVue==='bon', box=document.getElementById('sg-liste'), fil=document.getElementById('sg-fil');
@@ -4758,6 +4831,8 @@ function renderSortiesGroupes(list,bonQ){
   const g=new Map();
   if(sorVue!=='lignes'&&!bonQ) list.forEach(s=>{ const k=sorGroupeDe(s); g.has(k)?g.get(k).push(s):g.set(k,[s]); });
   if(sorOuvert!=null&&!g.has(sorOuvert)) sorOuvert=null;
+  sorGroupes=bonQ?new Map([[bonQ,list.slice()]]):g;
+  const PRIX='<label class="sg-px"><input type="checkbox" data-prix'+(sorAvecPrix?' checked':'')+'> Avec les prix</label>';
   const enListe=sorVue!=='lignes'&&sorOuvert==null&&!bonQ;
   document.getElementById('tbl-sorties').style.display=enListe?'none':'';
   document.getElementById('btn-lier-sor').style.display=enListe?'none':'';
@@ -4767,27 +4842,40 @@ function renderSortiesGroupes(list,bonQ){
     const titre=bonQ||sorOuvert, u=a=>[...new Set(a.filter(Boolean))], j=list.map(s=>s.date).filter(Boolean).sort();
     const autres=bonQ||bon?u(list.map(s=>sorNormCh(chantierDe(s)))):u(list.map(s=>s.bs)).sort();
     const infos=[autres.slice(0,4).join(', ')+(autres.length>4?' +'+(autres.length-4):''),u(list.map(s=>sorNormNom(personneDe(s)))).join(', '),j.length?dFrS(j[0])+(j[j.length-1]!==j[0]?' au '+dFrS(j[j.length-1]):''):''].filter(Boolean).join(' · ');
-    fil.innerHTML=titre==null?'':'<button type="button" class="btn btn-outline btn-sm" data-retour>← '+(bon?'Tous les bons':sorVue==='lignes'?'Toutes les lignes':'Tous les chantiers')+'</button><b>'+escSor(titre)+'</b><span>'+escSor(infos)+'</span>';
+    fil.innerHTML=titre==null?'':'<button type="button" class="btn btn-outline btn-sm" data-retour>← '+(bon?'Tous les bons':sorVue==='lignes'?'Toutes les lignes':'Tous les chantiers')+'</button><b>'+escSor(titre)+'</b><span>'+escSor(infos)+'</span><button type="button" class="btn btn-outline btn-sm" data-imp="'+escSor(titre)+'">Imprimer / PDF</button>'+PRIX;
     return false;
   }
   const uniq=a=>[...new Set(a.filter(Boolean))], noms=a=>escSor(a.slice(0,3).join(', '))+(a.length>3?' +'+(a.length-3):'')||'-';
-  const ttc=s=>{ const p=D.stock.find(x=>x.ref===s.produitRef); return ht2ttc((s.qty||0)*prixSortieHT(s),p?tauxTvaProduit(p):tauxTvaGlobal()); };
-  fil.innerHTML='<span>'+g.size+(bon?' bon(s)':' chantier(s)')+', '+list.length+' ligne(s)</span>';
+  fil.innerHTML='<span>'+g.size+(bon?' bon(s)':' chantier(s)')+', '+list.length+' ligne(s)</span><button type="button" class="btn btn-outline btn-sm" id="sg-imp"></button><button type="button" class="btn btn-outline btn-sm" id="sg-fus">Réunir (même chantier)</button>'+PRIX;
   // l'ordre des groupes suit le tri choisi (plus récent / plus ancien)
-  box.innerHTML=g.size?'<table><thead><tr><th>'+(bon?'N° de bon':'Chantier')+'</th><th>'+(bon?'Chantier':'Bons')+'</th><th>Pris par</th><th>'+(bon?'Date':'Dernière sortie')+'</th><th class="n">Lignes</th><th class="n">Valeur TTC</th></tr></thead><tbody>'+
+  box.innerHTML=g.size?'<table><thead><tr><th class="sg-c"><input type="checkbox" id="sg-tout" aria-label="Tout cocher"></th><th>'+(bon?'N° de bon':'Chantier')+'</th><th>'+(bon?'Chantier':'Bons')+'</th><th>Pris par</th><th>'+(bon?'Date':'Dernière sortie')+'</th><th class="n">Lignes</th><th class="n">Valeur TTC</th><th></th></tr></thead><tbody>'+
     [...g].map(([k,L])=>{
       const dates=L.map(s=>s.date).filter(Boolean).sort(), bons=uniq(L.map(s=>s.bs));
-      return '<tr data-k="'+escSor(k)+'"><td><button type="button">'+escSor(k)+'</button></td><td>'+(bon?noms(uniq(L.map(s=>sorNormCh(chantierDe(s))))):(bons.length||'-'))+'</td><td>'+noms(uniq(L.map(s=>sorNormNom(personneDe(s)))))+'</td><td>'+(dates.length?dFrS(dates[dates.length-1]):'-')+'</td><td class="n">'+L.length+'</td><td class="n"><b>'+fmt(L.reduce((t,s)=>t+ttc(s),0))+'</b></td></tr>';
+      return '<tr data-k="'+escSor(k)+'"><td class="sg-c"><input type="checkbox" data-sel aria-label="Cocher '+escSor(k)+'"'+(selGroupes.has(k)?' checked':'')+'></td><td><button type="button">'+escSor(k)+'</button></td><td>'+(bon?noms(uniq(L.map(s=>sorNormCh(chantierDe(s))))):(bons.length||'-'))+'</td><td>'+noms(uniq(L.map(s=>sorNormNom(personneDe(s)))))+'</td><td>'+(dates.length?dFrS(dates[dates.length-1]):'-')+'</td><td class="n">'+L.length+'</td><td class="n"><b>'+fmt(L.reduce((t,s)=>t+sorTTC(s),0))+'</b></td><td class="n sg-c"><button type="button" class="sg-i" data-imp="'+escSor(k)+'">Imprimer / PDF</button></td></tr>';
     }).join('')+'</tbody></table>':'<div style="text-align:center;padding:22px;color:var(--muted);">Aucune sortie</div>';
+  majSelGroupes();
   return true;
 }
 document.getElementById('stp-sorties').addEventListener('click',e=>{
+  const imp=e.target.closest('[data-imp]');
+  if(imp){ imprimerGroupesSorties([imp.dataset.imp]); return; }
+  if(e.target.closest('#sg-imp')){ imprimerGroupesSorties([...sorGroupes.keys()].filter(x=>selGroupes.has(x))); return; }
+  if(e.target.closest('#sg-fus')){ ouvrirFusionChantiers(); return; }
+  if(e.target.closest('.sg-c')) return;   // case à cocher : ne pas ouvrir le détail
   const v=e.target.closest('#sg-vues button'), k=e.target.closest('#sg-liste tr[data-k]');
-  if(v){ sorVue=v.dataset.v; sorOuvert=null; const i=document.getElementById('flt-q-sor'); if(trouverBon(i.value)) i.value=''; }
+  if(v){ sorVue=v.dataset.v; sorOuvert=null; selGroupes.clear(); const i=document.getElementById('flt-q-sor'); if(trouverBon(i.value)) i.value=''; }
   else if(k) sorOuvert=k.dataset.k;
   else if(e.target.closest('[data-retour]')){ if(sorOuvert==null) document.getElementById('flt-q-sor').value=''; sorOuvert=null; }
   else return;
   selSorties.clear(); renderSorties();
+});
+document.getElementById('stp-sorties').addEventListener('change',e=>{
+  const x=e.target;
+  if(x.matches('[data-prix]')){ sorAvecPrix=x.checked; return; }
+  if(x.id==='sg-tout'){ selGroupes=new Set(x.checked?sorGroupes.keys():[]); document.querySelectorAll('#sg-liste [data-sel]').forEach(c=>c.checked=x.checked); }
+  else if(x.matches('[data-sel]')){ const k=x.closest('tr').dataset.k; x.checked?selGroupes.add(k):selGroupes.delete(k); }
+  else return;
+  majSelGroupes();
 });
 
 // Détail d'un chantier ou d'un bon : deux parties, comme la feuille papier
@@ -5038,7 +5126,7 @@ function renderRecapSorties(list,mo,fD){
 var ficheMode = 'chef';      // 'chef' | 'chantier'
 var fiChef = null;            // chef d'équipe ouvert (null = liste des chefs)
 var fiCh = null;              // chantier ouvert ('*' = fiche globale du chef)
-function sorNormCh(t){ return String(t||'').replace(/\s+/g,' ').trim().toUpperCase(); }
+function sorNormCh(t){ return String(t||'').replace(/\.(?!\d)/g,' ').replace(/\s+/g,' ').trim().toUpperCase(); }   // « Mr. Hassan » = « MR HASSAN »
 function sorNormNom(t){
   t=sorNormCh(t);
   if(!t) return '';
@@ -10055,7 +10143,7 @@ function imprimer(){
 .sg-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);} #sg-fil{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;color:var(--muted);} #sg-fil b{color:var(--txt);font-size:15.5px;}
 .sg-vues{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;} .sg-vues button{border:0;background:#fff;padding:8px 14px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--txt);} .sg-vues button+button{border-left:1px solid var(--border);} .sg-vues button[aria-pressed=true]{background:#2E5A8E;color:#fff;font-weight:600;}
 #tbl-sorties tr.sor-part td{background:#e9eef5;color:#2E5A8E;font-weight:700;font-size:14.5px;padding:10px 14px;} #tbl-sorties tr.sor-part span{color:var(--muted);font-weight:400;font-size:12.5px;margin-left:8px;}
-.sg-liste{overflow-x:auto;} .sg-liste table{width:100%;border-collapse:collapse;} .sg-liste .n{text-align:right;white-space:nowrap;} .sg-liste tr[data-k]{cursor:pointer;} .sg-liste tr[data-k]:hover td{background:#f4f6f8;} .sg-liste td button{border:0;background:none;padding:4px 0;font:inherit;font-weight:600;color:#2E5A8E;text-align:left;cursor:pointer;}
+.sg-c{width:34px;cursor:default;} .sg-c input{width:17px;height:17px;cursor:pointer;} .sg-px{display:inline-flex;gap:6px;align-items:center;cursor:pointer;} .sg-liste td button.sg-i{border:1px solid var(--border);border-radius:7px;background:#fff;padding:6px 10px;font-weight:500;font-size:13px;white-space:nowrap;} .sg-liste{overflow-x:auto;} .sg-liste table{width:100%;border-collapse:collapse;} .sg-liste .n{text-align:right;white-space:nowrap;} .sg-liste tr[data-k]{cursor:pointer;} .sg-liste tr[data-k]:hover td{background:#f4f6f8;} .sg-liste td button{border:0;background:none;padding:4px 0;font:inherit;font-weight:600;color:#2E5A8E;text-align:left;cursor:pointer;}
 .pv-f{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-bottom:16px;} .pv-f label{display:grid;gap:4px;font-size:13px;color:var(--muted);min-width:0;} .pv-f select{max-width:230px;}
 .pv-t{display:flex;flex-wrap:wrap;gap:6px 26px;margin:14px 0;font-size:14px;color:var(--muted);} .pv-t b{color:var(--txt);font-size:17px;}
 .pv-g{border:1px solid var(--border);border-radius:8px;margin-bottom:10px;background:#fff;}
@@ -10307,7 +10395,7 @@ const _n=window.nav; window.nav=function(page){ const r=_n.apply(this,arguments)
   return r; };
 })();
 </script>
-<script src="../bes-noms.js?v=20261226"></script>
+<script src="../bes-noms.js?v=20261226b"></script>
 <script src="../bes-outillage.js"></script>
 <script>
 /* Sorties : « Pris par » se choisit dans la liste des personnes (../bes-noms.js) */

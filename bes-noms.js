@@ -46,7 +46,7 @@
     return { sync };
   }
   // Chantiers : mêmes noms que FacturePro. Pas de rapprochement automatique (« Roma 1 » et « Roma 2 » sont différents).
-  const plat = t => String(t || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const plat = t => String(t || '').replace(/\.(?!\d)/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase(); // « Mr. Hassan » = « MR HASSAN »
   function brancherChantier(champ, lire, liste) { // liste : seulement les chantiers existants (le nom écrit a sa propre case)
     const sel = document.createElement('select');
     sel.setAttribute('aria-label', 'Chantier'); champ.before(sel); champ.placeholder = 'Nom du nouveau chantier';
