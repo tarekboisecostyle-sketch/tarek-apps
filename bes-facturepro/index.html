@@ -478,7 +478,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
         <div class="card">
           <div class="card-hdr">
             <div class="card-title">🛒 Commandes en cours</div>
-            <button class="btn-ghost" onclick="nav('commandes',document.querySelector('[onclick*=commandes]'))">Voir tout →</button>
+            <button class="btn-ghost" onclick="nav('commandes',document.querySelector('[onclick*=commandes]'));cmdTab('liste')">Voir tout →</button>
           </div>
           <table><thead><tr><th>N° BC</th><th>Fournisseur</th><th>Montant</th><th>État</th></tr></thead>
           <tbody id="ds-commandes"></tbody></table>
@@ -578,16 +578,55 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
     </div>
 
     <!-- STOCK -->
-    <div class="page" id="pg-prelevements"></div>
+    <div class="page" id="pg-prelevements">
+      <!-- SORTIES -->
+      <div class="tab-pane" id="stp-sorties">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">Sorties de stock</div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <input class="search-inp" id="flt-q-sor" placeholder="🔍 Article, chantier, personne, N° de bon" oninput="renderSorties()" style="width:300px;max-width:100%;">
+              <div class="mois-filter">
+                <select id="flt-mois-sor" onchange="renderSorties()"><option value="">Tous mois</option></select>
+                <select id="flt-dest-sor" onchange="renderSorties()">
+                  <option value="">Toutes destinations</option>
+                  <option value="Chantier">Chantier</option>
+                  <option value="Atelier">Atelier</option>
+                  <option value="Autres">Autres</option>
+                </select>
+                <select id="flt-lien-sor" onchange="renderSorties()">
+                  <option value="">Liées + non liées</option>
+                  <option value="non">Non liées à un chantier</option>
+                  <option value="oui">Liées à un chantier</option>
+                </select>
+              </div>
+              <button class="btn btn-sm" id="btn-lier-sor" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;font-weight:700;" onclick="openLierSorties()">🔗 Lier au chantier (<span id="nb-sel-sor">0</span>)</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="ouvrirImpressionStock('sorties')">Imprimer la liste</button><button class="btn btn-primary btn-sm" onclick="openSortieModal()">+ Sortie</button>
+            </div>
+          </div>
+          <div class="sg-bar">
+            <div id="sg-fil"></div>
+          </div>
+          <div id="sg-liste" class="sg-liste"></div>
+          <table id="tbl-sorties"><thead><tr><th style="width:26px;"><input type="checkbox" id="sel-all-sor" title="Tout cocher" onchange="toggleAllSorties(this.checked)"></th><th>Date</th><th>N° BS</th><th>Produit</th><th>Qté</th><th>PMP HT</th><th>Valeur HT</th><th>TVA</th><th>Valeur TTC</th><th>Destination</th><th>Détail</th><th>Note</th><th>Actions</th></tr></thead>
+          <tbody id="list-sorties"></tbody></table>
+        </div>
+        <!-- Récapitulatif valorisation sorties -->
+        <div class="card" style="margin-top:14px;">
+          <div class="card-hdr" style="background:linear-gradient(135deg,#d97706,#b45309);">
+            <div class="card-title" style="color:#fff;">📊 Récapitulatif valorisation sorties</div>
+            <div style="color:#fde68a;font-size:11px;" id="rec-sor-periode">Sur la période filtrée</div>
+          </div>
+          <div id="rec-sor-body" style="padding:14px;"></div>
+        </div>
+      </div>
+    </div>
     <div class="page" id="pg-outillage"><div id="ot-zone"></div></div>
     <div class="page" id="pg-stock">
       <div class="stats-grid" id="stock-stats"></div>
       <div class="tab-bar">
         <div class="tab active" onclick="stTab('produits',0)">📦 Produits</div>
-        <div class="tab" onclick="stTab('entrees',1)">⬇️ Entrées</div>
-        <div class="tab" onclick="stTab('sorties',2)">⬆️ Sorties</div>
-        <div class="tab" onclick="stTab('inventaire',3)">🔍 Inventaire</div>
-        <div class="tab" onclick="stTab('fiches',4)">📋 Fiches chefs / chantiers</div>
+        <div class="tab" onclick="stTab('inventaire',1)">🔍 Inventaire</div>
       </div>
       <!-- PRODUITS -->
       <div class="tab-pane active" id="stp-produits">
@@ -625,91 +664,6 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
         </div>
       </div>
       <!-- ENTREES -->
-      <div class="tab-pane" id="stp-entrees">
-        <div class="card">
-          <div class="card-hdr">
-            <div class="card-title">Entrées de stock</div>
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <input class="search-inp" id="flt-q-ent" placeholder="🔍 Article (nom ou réf)" oninput="renderEntrees()" style="width:200px;">
-              <div class="mois-filter">
-                <select id="flt-mois-ent" onchange="renderEntrees()"><option value="">Tous mois</option></select>
-                <select id="flt-four-ent" onchange="renderEntrees()"><option value="">Tous fournisseurs</option></select>
-              </div>
-              <button type="button" class="btn btn-outline btn-sm" onclick="ouvrirImpressionStock()">Imprimer</button><button class="btn btn-green btn-sm" onclick="openEntreeModal()">+ Entrée</button>
-            </div>
-          </div>
-          <table><thead><tr><th>Date</th><th>Produit</th><th>Qté</th><th>PU HT</th><th>Total HT</th><th>TVA</th><th>Total TTC</th><th>Fournisseur</th><th>N° BL</th><th>Note</th><th>Actions</th></tr></thead>
-          <tbody id="list-entrees"></tbody></table>
-        </div>
-        <!-- Récapitulatif valorisation entrées -->
-        <div class="card" style="margin-top:14px;">
-          <div class="card-hdr" style="background:linear-gradient(135deg,#16a34a,#15803d);">
-            <div class="card-title" style="color:#fff;">📊 Récapitulatif valorisation entrées</div>
-            <div style="color:#dcfce7;font-size:11px;" id="rec-ent-periode">Sur la période filtrée</div>
-          </div>
-          <div id="rec-ent-body" style="padding:14px;"></div>
-        </div>
-      </div>
-      <!-- SORTIES -->
-      <div class="tab-pane" id="stp-sorties">
-        <div class="card">
-          <div class="card-hdr">
-            <div class="card-title">Sorties de stock</div>
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <input class="search-inp" id="flt-q-sor" placeholder="🔍 Article, chantier, personne, N° de bon" oninput="renderSorties()" style="width:300px;max-width:100%;">
-              <div class="mois-filter">
-                <select id="flt-mois-sor" onchange="renderSorties()"><option value="">Tous mois</option></select>
-                <select id="flt-dest-sor" onchange="renderSorties()">
-                  <option value="">Toutes destinations</option>
-                  <option value="Chantier">Chantier</option>
-                  <option value="Atelier">Atelier</option>
-                  <option value="Autres">Autres</option>
-                </select>
-                <select id="flt-lien-sor" onchange="renderSorties()">
-                  <option value="">Liées + non liées</option>
-                  <option value="non">Non liées à un chantier</option>
-                  <option value="oui">Liées à un chantier</option>
-                </select>
-              </div>
-              <button class="btn btn-sm" id="btn-lier-sor" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;font-weight:700;" onclick="openLierSorties()">🔗 Lier au chantier (<span id="nb-sel-sor">0</span>)</button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="ouvrirImpressionStock()">Imprimer la liste</button><button class="btn btn-primary btn-sm" onclick="openSortieModal()">+ Sortie</button>
-            </div>
-          </div>
-          <div class="sg-bar">
-            <div class="sg-vues" id="sg-vues" role="group" aria-label="Affichage des sorties">
-              <button type="button" data-v="chantier">Par chantier</button><button type="button" data-v="bon">Par bon de sortie</button><button type="button" data-v="lignes">Toutes les lignes</button>
-            </div>
-            <div id="sg-fil"></div>
-          </div>
-          <div id="sg-liste" class="sg-liste"></div>
-          <table id="tbl-sorties"><thead><tr><th style="width:26px;"><input type="checkbox" id="sel-all-sor" title="Tout cocher" onchange="toggleAllSorties(this.checked)"></th><th>Date</th><th>N° BS</th><th>Produit</th><th>Qté</th><th>PMP HT</th><th>Valeur HT</th><th>TVA</th><th>Valeur TTC</th><th>Destination</th><th>Détail</th><th>Note</th><th>Actions</th></tr></thead>
-          <tbody id="list-sorties"></tbody></table>
-        </div>
-        <!-- Récapitulatif valorisation sorties -->
-        <div class="card" style="margin-top:14px;">
-          <div class="card-hdr" style="background:linear-gradient(135deg,#d97706,#b45309);">
-            <div class="card-title" style="color:#fff;">📊 Récapitulatif valorisation sorties</div>
-            <div style="color:#fde68a;font-size:11px;" id="rec-sor-periode">Sur la période filtrée</div>
-          </div>
-          <div id="rec-sor-body" style="padding:14px;"></div>
-        </div>
-      </div>
-      <!-- FICHES SORTIES PAR CHEF / CHANTIER -->
-      <div class="tab-pane" id="stp-fiches">
-        <div class="card">
-          <div class="card-hdr">
-            <div class="card-title">📋 Fiches des sorties — chefs d'équipe & chantiers</div>
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <button class="btn btn-sm" id="fi-mode-p" onclick="setFicheMode('chef')">👷 Par chef d'équipe</button>
-              <button class="btn btn-sm" id="fi-mode-c" onclick="setFicheMode('chantier')">🏗️ Tous les chantiers</button>
-              <input class="search-inp" id="fi-q" placeholder="🔍 Chef, chantier, ouvrier" oninput="renderFiches()" style="width:190px;">
-              <div class="mois-filter"><select id="fi-mois" onchange="renderFiches()"><option value="">Tous mois</option></select></div>
-              <label style="font-size:11px;display:flex;gap:4px;align-items:center;cursor:pointer;"><input type="checkbox" id="fi-val"> Prix sur la fiche imprimée</label>
-            </div>
-          </div>
-          <div id="fi-body" style="padding:14px;"></div>
-        </div>
-      </div>
       <!-- INVENTAIRE -->
       <div class="tab-pane" id="stp-inventaire">
 
@@ -868,11 +822,12 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
     <div class="page" id="pg-commandes">
       <div class="stats-grid" id="cmd-stats"></div>
       <div class="tab-bar">
-        <div class="tab active" onclick="cmdTab('liste',0)">📋 Bons de commande</div>
-        <div class="tab" onclick="cmdTab('alerte',1)">⚠️ Alertes → Commande</div>
+        <div class="tab active" onclick="cmdTab('alerte')">Alertes commande</div>
+        <div class="tab" onclick="cmdTab('liste')">Bons de commande</div>
+        <div class="tab" onclick="cmdTab('entrees')">Entrées</div>
       </div>
       <!-- LISTE DES BC -->
-      <div class="tab-pane active" id="cmd-tab-liste">
+      <div class="tab-pane" id="cmd-tab-liste">
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
           <div class="mois-filter">
             <select id="flt-mois-cmd" onchange="renderCommandes()"><option value="">Tous les mois</option></select>
@@ -887,13 +842,13 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
           </div>
         </div>
         <div class="card">
-          <div class="card-hdr"><div class="card-title">Bons de commande</div></div>
+          <div class="card-hdr"><div class="card-title">Bons de commande</div><button class="btn btn-primary btn-sm" onclick="openCmdModal(-1)">+ Nouveau BC</button></div>
           <table><thead><tr><th>N° BC</th><th>Fournisseur</th><th>Date</th><th>Articles</th><th>Montant HT</th><th>TVA</th><th>Montant TTC</th><th>État</th><th>N° BL reçu</th><th>Actions</th></tr></thead>
           <tbody id="list-cmd"></tbody></table>
         </div>
       </div>
       <!-- ALERTES STOCK → COMMANDE -->
-      <div class="tab-pane" id="cmd-tab-alerte" style="display:none;">
+      <div class="tab-pane active" id="cmd-tab-alerte">
         <div class="card">
           <div class="card-hdr">
             <div class="card-title">Produits en alerte — Générer un bon de commande</div>
@@ -903,6 +858,32 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
             <thead><tr><th><input type="checkbox" id="chk-all-alerte" onchange="toggleAllAlertes(this)"></th><th>Réf</th><th>Désignation</th><th>Qté actuelle</th><th>Seuil</th><th>Fournisseur</th><th>Qté à commander</th></tr></thead>
             <tbody id="list-alerte-cmd"></tbody>
           </table>
+        </div>
+      </div>
+      <!-- ENTRÉES DE STOCK -->
+      <div class="tab-pane" id="stp-entrees">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">Entrées de stock</div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <input class="search-inp" id="flt-q-ent" placeholder="🔍 Article (nom ou réf)" oninput="renderEntrees()" style="width:200px;">
+              <div class="mois-filter">
+                <select id="flt-mois-ent" onchange="renderEntrees()"><option value="">Tous mois</option></select>
+                <select id="flt-four-ent" onchange="renderEntrees()"><option value="">Tous fournisseurs</option></select>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="ouvrirImpressionStock('entrees')">Imprimer</button><button class="btn btn-green btn-sm" onclick="openEntreeModal()">+ Entrée</button>
+            </div>
+          </div>
+          <table><thead><tr><th>Date</th><th>Produit</th><th>Qté</th><th>PU HT</th><th>Total HT</th><th>TVA</th><th>Total TTC</th><th>Fournisseur</th><th>N° BL</th><th>Note</th><th>Actions</th></tr></thead>
+          <tbody id="list-entrees"></tbody></table>
+        </div>
+        <!-- Récapitulatif valorisation entrées -->
+        <div class="card" style="margin-top:14px;">
+          <div class="card-hdr" style="background:linear-gradient(135deg,#16a34a,#15803d);">
+            <div class="card-title" style="color:#fff;">📊 Récapitulatif valorisation entrées</div>
+            <div style="color:#dcfce7;font-size:11px;" id="rec-ent-periode">Sur la période filtrée</div>
+          </div>
+          <div id="rec-ent-body" style="padding:14px;"></div>
         </div>
       </div>
     </div>
@@ -1703,7 +1684,7 @@ function nav(page, el) {
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('pg-'+page).classList.add('active');
   if(el) el.classList.add('active');
-  const titles = {dashboard:'Tableau de bord',factures:'Factures & Devis',clients:'Clients',fournisseurs:'Fournisseurs',stock:'Stock',commandes:'Commandes & Achats',import:'Import / Export JSON',parametres:'Paramètres'};
+  const titles = {dashboard:'Tableau de bord',factures:'Factures & Devis',clients:'Clients',fournisseurs:'Fournisseurs',stock:'Stock',commandes:'Achats et commandes',import:'Import / Export JSON',parametres:'Paramètres'};
   document.getElementById('ptitle').textContent = titles[page]||'';
   const tb = document.getElementById('tbar');
   tb.innerHTML = '';
@@ -1713,7 +1694,7 @@ function nav(page, el) {
   else if(page==='clients') { mkB('+ Nouveau client','primary',()=>openClientModal(-1)); renderClients(); }
   else if(page==='fournisseurs') { mkB('+ Nouveau fournisseur','primary',()=>openFourModal(-1)); renderFournisseurs(); renderFourStats(); }
   else if(page==='stock') { renderStock(); renderStockStats(); }
-  else if(page==='commandes') { mkB('+ Nouveau BC','primary',()=>openCmdModal(-1)); renderCommandes(); renderCmdStats(); }
+  else if(page==='commandes') { renderCommandes(); renderCmdStats(); cmdTab('alerte'); }
   else if(page==='import') { renderImportHist(); }
   else if(page==='parametres') { loadParams(); }
 }
@@ -1820,12 +1801,11 @@ function renderDashboard() {
 // ═══════════════════════════ COMMANDES / ACHATS ═══════════════════════════
 let cmdRows = [];
 
-function cmdTab(tab, idx) {
-  ['liste','alerte'].forEach(t=>{
-    const el=document.getElementById('cmd-tab-'+t);
-    if(el) el.style.display=t===tab?'block':'none';
-  });
+function cmdTab(tab) {
+  const ids={alerte:'cmd-tab-alerte',liste:'cmd-tab-liste',entrees:'stp-entrees'}, idx=Object.keys(ids).indexOf(tab);
+  Object.keys(ids).forEach(t=>document.getElementById(ids[t]).classList.toggle('active',t===tab));
   document.querySelectorAll('#pg-commandes .tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  if(tab==='entrees') { fillMoisSelect('flt-mois-ent', D.entrees.map(e=>e.date)); updateFourFilter(); renderEntrees(); }
   if(tab==='alerte') renderAlerteCmd();
   if(tab==='liste') renderCommandes();
 }
@@ -2274,7 +2254,7 @@ function genererCmdDepuisAlertes(){
 
 function cmdDepuisProduit(pi){
   nav('commandes',document.querySelector('[onclick*=commandes]'));
-  setTimeout(()=>{ cmdTab('alerte',1); },200);
+  setTimeout(()=>{ cmdTab('alerte'); },200);
 }
 
 // ═══════════════════════════ PDF BON DE COMMANDE ═══════════════════════════
@@ -2974,14 +2954,11 @@ function delClient(i) {
 
 // ═══════════════════════════ STOCK ═══════════════════════════
 function stTab(tab, idx) {
-  ['produits','entrees','sorties','inventaire','fiches'].forEach(t => {
+  ['produits','inventaire'].forEach(t => {
     document.getElementById('stp-'+t).classList.toggle('active', t===tab);
   });
   document.querySelectorAll('#pg-stock .tab').forEach((t,i) => t.classList.toggle('active', i===idx));
-  if(tab==='entrees') { fillMoisSelect('flt-mois-ent', D.entrees.map(e=>e.date)); updateFourFilter(); renderEntrees(); }
-  if(tab==='sorties') { sorOuvert=null; fillMoisSelect('flt-mois-sor', D.sorties.map(s=>s.date)); renderSorties(); }
   if(tab==='inventaire') { renderInventaireStats(); renderInvHistList(); initInvDates(); }
-  if(tab==='fiches') renderFiches();
 }
 
 // ═══════════════════════════ INVENTAIRE ═══════════════════════════
@@ -3449,7 +3426,7 @@ function reprendreInventaireBrouillon(idx){
   // Aller au tab inventaire et afficher
   nav('stock', document.querySelector('[onclick*=stock]'));
   setTimeout(()=>{
-    stTab('inventaire',3);
+    stTab('inventaire',1);
     afficherResultatInventaire(invCourant);
     notify('✏️ Brouillon chargé — modifie les valeurs et enregistre/valide','ok');
   },200);
@@ -4827,7 +4804,6 @@ function ouvrirFusionChantiers(){
 // Affiche la liste des groupes et renvoie true ; sinon réduit « list » au groupe ouvert et renvoie false (tableau détaillé)
 function renderSortiesGroupes(list,bonQ){
   const bon=sorVue==='bon', box=document.getElementById('sg-liste'), fil=document.getElementById('sg-fil');
-  document.querySelectorAll('#sg-vues button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sorVue)));
   const g=new Map();
   if(sorVue!=='lignes'&&!bonQ) list.forEach(s=>{ const k=sorGroupeDe(s); g.has(k)?g.get(k).push(s):g.set(k,[s]); });
   if(sorOuvert!=null&&!g.has(sorOuvert)) sorOuvert=null;
@@ -4862,9 +4838,8 @@ document.getElementById('stp-sorties').addEventListener('click',e=>{
   if(e.target.closest('#sg-imp')){ imprimerGroupesSorties([...sorGroupes.keys()].filter(x=>selGroupes.has(x))); return; }
   if(e.target.closest('#sg-fus')){ ouvrirFusionChantiers(); return; }
   if(e.target.closest('.sg-c')) return;   // case à cocher : ne pas ouvrir le détail
-  const v=e.target.closest('#sg-vues button'), k=e.target.closest('#sg-liste tr[data-k]');
-  if(v){ sorVue=v.dataset.v; sorOuvert=null; selGroupes.clear(); const i=document.getElementById('flt-q-sor'); if(trouverBon(i.value)) i.value=''; }
-  else if(k) sorOuvert=k.dataset.k;
+  const k=e.target.closest('#sg-liste tr[data-k]');
+  if(k) sorOuvert=k.dataset.k;
   else if(e.target.closest('[data-retour]')){ if(sorOuvert==null) document.getElementById('flt-q-sor').value=''; sorOuvert=null; }
   else return;
   selSorties.clear(); renderSorties();
@@ -5876,7 +5851,7 @@ function doImport() {
   if(numsAttribues.length>0) msg+=`<br><span style="font-size:11px;">📋 ${numsAttribues.join(' | ')}</span>`;
   // Si inventaire importé → aller sur l'onglet stock/inventaire et afficher le résultat
   if(data.inventaire && invCourant){
-    msg += `<br><span style="font-size:11px;color:#1F497D;">📋 Inventaire chargé → <a href="#" onclick="nav('stock',document.querySelector('[onclick*=stock]'));setTimeout(()=>{stTab('inventaire',3);afficherResultatInventaire(invCourant);},300);return false;" style="font-weight:700;color:#2E5A8E;">Voir le résultat →</a></span>`;
+    msg += `<br><span style="font-size:11px;color:#1F497D;">📋 Inventaire chargé → <a href="#" onclick="nav('stock',document.querySelector('[onclick*=stock]'));setTimeout(()=>{stTab('inventaire',1);afficherResultatInventaire(invCourant);},300);return false;" style="font-weight:700;color:#2E5A8E;">Voir le résultat →</a></span>`;
   }
   showImportMsg('ok',msg); renderImportHist(); renderDashboard(); notify(`✅ ${imported} importé(s)`,'ok');
 }
@@ -9810,7 +9785,7 @@ function docSyncClients(){
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const navEl=p=>Array.from(document.querySelectorAll('.nav-item')).find(el=>(el.getAttribute('onclick')||'').includes("nav('"+p+"'"));
 const go=p=>nav(p,navEl(p));
-const LABELS={dashboard:'Accueil',factures:'Devis et factures',chantiers:'Chantiers',clients:'Clients',stock:'Stock',prelevements:'Prélèvements',outillage:'Outillage',commandes:'Commandes',tresorerie:'Trésorerie',fournisseurs:'Fournisseurs',historique:'Historique',import:'Import et export',parametres:'Paramètres'};
+const LABELS={dashboard:'Accueil',factures:'Devis et factures',chantiers:'Chantiers',clients:'Clients',stock:'Stock',prelevements:'Prélèvements',outillage:'Outillage',commandes:'Achats et commandes',tresorerie:'Trésorerie',fournisseurs:'Fournisseurs',historique:'Historique',import:'Import et export',parametres:'Paramètres'};
 const GROUPES=[['',['dashboard']],['Ventes',['factures','clients','chantiers','tresorerie']],['Stock et achats',['stock','prelevements','outillage','commandes','fournisseurs']],['Réglages',['historique','import','parametres']]];
 const TRAITS={dashboard:'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',factures:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7',clients:'M4 20v-2c0-3 2-4 5-4s5 1 5 4v2M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M15 4.5a3.5 3.5 0 0 1 0 6.5M17 14.5c2 .5 3 1.5 3 3.5v2',chantiers:'M3 21h18M5 21V9l7-5 7 5v12M9 21v-7h6v7',tresorerie:'M3 7h18v12H3zM3 11h18M7 15h4',stock:'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',outillage:'M14.5 6a4 4 0 0 1 5-3l-2.5 2.5 1.5 1.5L21 4.5a4 4 0 0 1-5 5L8 17.5a2.1 2.1 0 0 1-3-3z',prelevements:'M12 14V3M8 7l4-4 4 4M4 12v8h16v-8',commandes:'M5 4h14v17l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h6',fournisseurs:'M3 6h11v11H3zM14 10h4l3 3v4h-7M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4',historique:'M12 21a9 9 0 1 0-9-9M3 7v5h5M12 8v5l3 2',import:'M8 4v14M4 14l4 4 4-4M16 20V6M12 10l4-4 4 4',parametres:'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M10 15v4',menu:'M4 6h16M4 12h16M4 18h16'};
 const trait=k=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="'+TRAITS[k]+'"></path></svg>';
@@ -9847,7 +9822,7 @@ function enTete(){
     document.getElementById('hdr-q').addEventListener('keydown',e=>{
       if(e.key!=='Enter') return;
       const q=e.target.value.trim(); if(!q) return;
-      if(trouverBon(q,true)){ go('stock'); stTab('sorties',2); document.getElementById('flt-q-sor').value=q; renderSorties(); return; }
+      if(trouverBon(q,true)){ go('prelevements'); ongletPrelevements('bon'); document.getElementById('flt-q-sor').value=q; renderSorties(); return; }
       go('factures');
       const f=document.getElementById('flt-q-docs'); if(f){ f.value=q; renderDocs(); }
     });
@@ -9886,7 +9861,7 @@ function squelette(){
   old.querySelectorAll('.card').forEach(c=>{ if(/Revenus|Commandes en cours|Derniers documents|Alertes stock/i.test((c.querySelector('.card-title')||{}).textContent||'')) c.style.display='none'; });
   const cmdEl=document.getElementById('ds-cmd'), cmdCard=cmdEl&&cmdEl.closest('.stat-card');
   if(cmdCard){
-    cmdCard.style.cursor='pointer'; cmdCard.title='Voir les commandes'; cmdCard.onclick=()=>go('commandes');
+    cmdCard.style.cursor='pointer'; cmdCard.title='Voir les commandes'; cmdCard.onclick=()=>accBons();
     // Commandes ouvertes → avec les valeurs de stock (ligne 2 : 4 cases)
     const vs=document.getElementById('ds-val-stock-ht'), row2=vs&&vs.closest('.stats-grid');
     if(row2){ row2.appendChild(cmdCard); row2.style.gridTemplateColumns='repeat(4,1fr)'; }
@@ -9936,7 +9911,7 @@ function renderAccueil(){
   const tache=(ic,t,st,v,fn)=>'<button class="acc-t" onclick="'+fn+'">'+trait(ic)+'<span><b>'+esc(t)+'</b><small>'+esc(st)+'</small></span><b>'+v+'</b></button>';
   const taches=restes.slice(0,3).map(x=>tache('tresorerie','Encaisser '+(x.c.clientNom||x.c.nom||''),x.c.nom||'',dh(x.v),'accOuvrirCh('+Number(x.c.id)+')')).join('')+
     (rupt.length?tache('stock','Commander les articles en rupture','Stock',rupt.length,'accRuptures()'):'')+
-    (cmdO.length?tache('commandes','Suivre les commandes ouvertes','Commandes',cmdO.length,'go_(\'commandes\')'):'');
+    (cmdO.length?tache('commandes','Suivre les commandes ouvertes','Commandes',cmdO.length,'accBons()'):'');
   h+='<div class="acc-g"><section class="acc-box"><div class="acc-box-h"><h2>Facturé par mois, en milliers de DH TTC</h2></div><div class="acc-ch">'+six.map(x=>'<div><b>'+(x.v?(x.v/1000).toLocaleString('fr-FR',{maximumFractionDigits:x.v<10000?1:0}):'0')+'</b><i style="height:'+Math.round(x.v/mx*135)+'px"></i>'+esc(x.nom)+'</div>').join('')+'</div></section>'+
     '<section class="acc-box"><div class="acc-box-h"><h2>À traiter</h2></div>'+(taches||'<div style="padding:16px 18px;color:var(--muted);">Rien en attente</div>')+'</section></div>';
   // Derniers documents
@@ -9954,7 +9929,7 @@ function renderAccueil(){
   }catch(e){}
   h+='<div class="acc-row">'+
     '<section class="acc-box" style="flex:999 1 560px;" aria-labelledby="acc-docs"><div class="acc-box-h"><h2 id="acc-docs">Derniers documents</h2><button class="acc-link" onclick="go_(\'factures\')">Tout voir</button></div><div style="overflow-x:auto;"><table class="acc-tbl"><thead><tr><th>N°</th><th>Client</th><th>Date</th><th>Statut</th><th>Total TTC</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5" style="text-align:center;color:var(--muted);">Aucun document</td></tr>')+'</tbody></table></div></section>'+
-    '<section class="acc-box" style="flex:1 1 320px;" aria-labelledby="acc-chefs"><div class="acc-box-h"><h2 id="acc-chefs">Chefs d\'équipe</h2><button class="acc-link" onclick="accChef(null)">Fiches</button></div>'+(chefsH||'<div style="padding:16px 18px;color:var(--muted);">Aucune sortie enregistrée</div>')+'</section></div>';
+    '<section class="acc-box" style="flex:1 1 320px;" aria-labelledby="acc-chefs"><div class="acc-box-h"><h2 id="acc-chefs">Chefs d\'équipe</h2><button class="acc-link" onclick="accChef(null)">Tout voir</button></div>'+(chefsH||'<div style="padding:16px 18px;color:var(--muted);">Aucune sortie enregistrée</div>')+'</section></div>';
   // Avancement des chantiers
   const chL=chEnCours.slice().sort((a,b)=>(b.dateDebut||'').localeCompare(a.dateDebut||'')).slice(0,9);
   const cartes=chL.map(ch=>{
@@ -9981,12 +9956,12 @@ window.accNouveau=function(type){
   const n=document.getElementById('d-num'); if(n && typeof genAutoNumDoc==='function') n.value=genAutoNumDoc(type);
   setTimeout(()=>{ const q=document.getElementById('d-client-q'); if(q) q.focus(); },60);
 };
-window.accSortie=function(){ go('stock'); if(typeof stTab==='function') stTab('sorties',2); openSortieModal(); };
+window.accBons=function(){ go('commandes'); cmdTab('liste'); };
+window.accSortie=function(){ go('prelevements'); ongletPrelevements('chantier'); openSortieModal(); };
 window.accChantier=function(){ go('chantiers'); if(window.chOpenModal) chOpenModal(); };
 window.accOuvrirCh=function(id){ go('chantiers'); if(window.chOpenDetail) chOpenDetail(id); };
-window.accChef=function(k){
-  go('stock'); if(typeof stTab==='function') stTab('fiches',4);
-  if(typeof setFicheMode==='function'){ setFicheMode('chef'); if(k) fiNav(decodeURIComponent(k),null); }
+window.accChef=function(k){   // ses sorties, dans Prélèvements > Par personne
+  go('prelevements'); ongletPrelevements('personne',k?decodeURIComponent(k):'');
 };
 window.accSetAv=function(id){
   const ch=(D.chantiers||[]).find(c=>c.id===id); if(!ch) return;
@@ -10096,10 +10071,9 @@ function liste(){
   compte();
 }
 function compte(){ const n=lignes().length; document.getElementById('is-nb').textContent=n+' ligne'+(n>1?'s':'')+', '+cols.length+' colonne'+(cols.length>1?'s':''); document.getElementById('is-ok').disabled=!n||!cols.length; }
-window.ouvrirImpressionStock=function(){
+window.ouvrirImpressionStock=function(etat){
   let ov=document.getElementById('modal-impr-stock'); if(ov) ov.remove();
-  const pane=(document.querySelector('#pg-stock .tab-pane.active')||{}).id;
-  cats=toutesCats(); off=new Set(); rech=''; charger(pane==='stp-entrees'?'entrees':pane==='stp-sorties'?'sorties':'stock');
+  cats=toutesCats(); off=new Set(); rech=''; charger(etat||'stock');
   ov=document.createElement('div'); ov.className='modal-overlay open'; ov.id='modal-impr-stock';
   ov.innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="is-t"><div class="modal-hdr"><div class="modal-title" id="is-t">Imprimer le stock</div><button class="modal-close" data-fermer aria-label="Fermer">&times;</button></div><div class="is-m" id="is-corps"></div><div class="modal-foot" style="align-items:center;"><span id="is-nb" style="margin-right:auto;color:var(--muted);"></span><button class="btn btn-outline" data-fermer>Annuler</button><button class="btn btn-primary" id="is-ok">Imprimer ou PDF</button></div></div>';
   document.body.appendChild(ov); dessine();
@@ -10141,7 +10115,6 @@ function imprimer(){
 </script>
 <style>
 .sg-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);} #sg-fil{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;color:var(--muted);} #sg-fil b{color:var(--txt);font-size:15.5px;}
-.sg-vues{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;} .sg-vues button{border:0;background:#fff;padding:8px 14px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--txt);} .sg-vues button+button{border-left:1px solid var(--border);} .sg-vues button[aria-pressed=true]{background:#2E5A8E;color:#fff;font-weight:600;}
 #tbl-sorties tr.sor-part td{background:#e9eef5;color:#2E5A8E;font-weight:700;font-size:14.5px;padding:10px 14px;} #tbl-sorties tr.sor-part span{color:var(--muted);font-weight:400;font-size:12.5px;margin-left:8px;}
 .sg-c{width:34px;cursor:default;} .sg-c input{width:17px;height:17px;cursor:pointer;} .sg-px{display:inline-flex;gap:6px;align-items:center;cursor:pointer;} .sg-liste td button.sg-i{border:1px solid var(--border);border-radius:7px;background:#fff;padding:6px 10px;font-weight:500;font-size:13px;white-space:nowrap;} .sg-liste{overflow-x:auto;} .sg-liste table{width:100%;border-collapse:collapse;} .sg-liste .n{text-align:right;white-space:nowrap;} .sg-liste tr[data-k]{cursor:pointer;} .sg-liste tr[data-k]:hover td{background:#f4f6f8;} .sg-liste td button{border:0;background:none;padding:4px 0;font:inherit;font-weight:600;color:#2E5A8E;text-align:left;cursor:pointer;}
 .pv-f{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-bottom:16px;} .pv-f label{display:grid;gap:4px;font-size:13px;color:var(--muted);min-width:0;} .pv-f select{max-width:230px;}
@@ -10153,12 +10126,14 @@ function imprimer(){
 .pv-g .d{white-space:nowrap;width:1%;} @media(max-width:600px){.pv-g table{min-width:0;font-size:12px;} .pv-g th,.pv-g td{padding:8px 4px!important;} .pv-g th.n{white-space:normal!important;}} .pv-g tr.sg td{background:#f4f6f8;font-weight:600;} .pv-v{padding:34px 16px;text-align:center;color:var(--muted);}
 </style>
 <script>
-/* PRÉLÈVEMENTS — qui a pris quoi, combien, pour quel chantier. Lit et écrit D.sorties (mêmes données que Stock > Sorties). */
+/* PRÉLÈVEMENTS — qui a pris quoi, combien, pour quel chantier. Lit et écrit D.sorties (mêmes données que les sorties).
+   Onglets : « Par personne » est dessiné ici ; les trois autres montrent la liste des sorties (#stp-sorties). */
 (function(){
 const h=escSor, num=n=>Number(n)||0, q=n=>num(n).toLocaleString('fr-FR',{maximumFractionDigits:3}), $=id=>document.getElementById(id);
 const SANS_P='Personne non précisée', SANS_C='Chantier non précisé';
 const VUES={personne:'Par personne',chantier:'Par chantier',detail:'Détail par date'};
-let vue='personne', mode=false;
+const ONGLETS={chantier:'Par chantier',bon:'Par bon de sortie',lignes:'Toutes les lignes',personne:'Par personne'};
+let vue='personne', onglet='chantier', mode=false;
 const prod=s=>D.stock.find(p=>p.ref===s.produitRef)||{};
 const val=s=>{ const p=prod(s); return ht2ttc(num(s.qty)*num(prixSortieHT(s)),tauxTvaProduit(p.ref?p:null)); };
 const qui=s=>sorNormNom(personneDe(s))||SANS_P;
@@ -10216,7 +10191,7 @@ function corpsOutils(k,prix){
   return '<tr class="sg"><td colspan="2">Outils non rendus</td><td class="n"></td>'+(prix?'<td class="n"></td>':'')+'</tr>'+O.map(x=>{ const x2=vue==='personne'?x.chantier:x.personne;
     return '<tr><td class="d">'+h(dFrS(x.pris_le))+'</td><td>'+h(x.outil)+(x.numero?' ('+h(x.numero)+')':'')+(x2?', '+h(x2):'')+'</td><td class="n">'+q(x.qty)+'</td>'+(prix?'<td class="n"></td>':'')+'</tr>'; }).join('');
 }
-function chargerOutils(){ window.besRpc('bes_outillage_lire',{}).then(r=>{ OT=r.lignes.filter(x=>!x.rendu_le); if(actif()) rendre(); }).catch(()=>{ OT=null; if(actif()) rendre(); }); }
+function chargerOutils(){ window.besRpc('bes_outillage_lire',{}).then(r=>{ OT=r.lignes.filter(x=>!x.rendu_le); if(actif()&&onglet==='personne') rendre(); }).catch(()=>{ OT=null; if(actif()&&onglet==='personne') rendre(); }); }
 const tete=prix=>'<thead><tr><th class="d">Date</th><th>'+(vue==='personne'?'Chantier et articles':'Personne et articles')+'</th><th class="n">Quantité</th>'+(prix?'<th class="n">Valeur TTC</th>':'')+'</tr></thead>';
 const parDate=L=>L.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||num(b.id)-num(a.id));
 function choix(id,L,f,titre){
@@ -10225,14 +10200,15 @@ function choix(id,L,f,titre){
 }
 function squelette(){
   if($('pv-corps')) return;
-  $('pg-prelevements').innerHTML='<div class="tab-bar" id="pv-tabs">'+Object.keys(VUES).map(k=>'<div class="tab" role="button" tabindex="0" data-v="'+k+'">'+VUES[k]+'</div>').join('')+'</div>'+
-    '<div class="pv-f" style="margin-top:16px;"><label>Du<input type="date" class="search-inp" id="pv-du"></label><label>Au<input type="date" class="search-inp" id="pv-au"></label><label>Personne<select class="search-inp" id="pv-p"></select></label><label>Chantier<select class="search-inp" id="pv-c"></select></label><label>Article ou N° de bon<input type="search" class="search-inp" id="pv-q" placeholder="Chercher"></label><button type="button" class="btn btn-outline btn-sm" id="pv-raz">Tout afficher</button></div>'+
-    '<div class="pv-t" id="pv-tot"></div><div id="pv-corps"></div>';
+  $('pg-prelevements').insertAdjacentHTML('afterbegin','<div class="tab-bar" id="pv-tabs">'+Object.keys(ONGLETS).map(k=>'<div class="tab" role="button" tabindex="0" data-v="'+k+'">'+ONGLETS[k]+'</div>').join('')+'</div>');
+  $('pg-prelevements').insertAdjacentHTML('beforeend','<div class="tab-pane" id="pv-pers"><div class="pv-f" style="margin-top:16px;"><label>Du<input type="date" class="search-inp" id="pv-du"></label><label>Au<input type="date" class="search-inp" id="pv-au"></label><label>Personne<select class="search-inp" id="pv-p"></select></label><label>Chantier<select class="search-inp" id="pv-c"></select></label><label>Article ou N° de bon<input type="search" class="search-inp" id="pv-q" placeholder="Chercher"></label><button type="button" class="btn btn-outline btn-sm" id="pv-raz">Tout afficher</button><button type="button" class="btn btn-outline btn-sm" id="pv-imp">Imprimer</button><button type="button" class="btn btn-primary btn-sm" id="pv-new">+ Sortie</button></div>'+
+    '<div class="pv-t" id="pv-tot"></div><div id="pv-corps"></div></div>');
+  $('pv-imp').onclick=()=>choisirImpression(''); $('pv-new').onclick=()=>nouveauPrelevement();
   const pg=$('pg-prelevements');
   pg.addEventListener('input',e=>{ if(e.target.closest('.pv-f')) rendre(); });
-  const onglet=e=>{ const t=e.target.closest('[data-v]'); if(t){ vue=t.dataset.v; rendre(); } };
-  $('pv-tabs').addEventListener('click',onglet);
-  $('pv-tabs').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); onglet(e); } });
+  const choisir=e=>{ const t=e.target.closest('[data-v]'); if(t) ongletPrelevements(t.dataset.v); };
+  $('pv-tabs').addEventListener('click',choisir);
+  $('pv-tabs').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); choisir(e); } });
   $('pv-raz').onclick=()=>{ ['pv-du','pv-au','pv-p','pv-c','pv-q'].forEach(i=>$(i).value=''); rendre(); };
   $('pv-corps').addEventListener('click',e=>{
     const b=e.target.closest('button[data-a]'); if(!b) return;
@@ -10245,12 +10221,11 @@ function squelette(){
 }
 function rendre(){
   squelette();
-  document.querySelectorAll('#pv-tabs .tab').forEach(t=>t.classList.toggle('active',t.dataset.v===vue));
   choix('pv-p',lignes('p'),qui,'Toutes les personnes'); choix('pv-c',lignes('c'),ou,'Tous les chantiers');
   const L=lignes(), box=$('pv-corps');
   const ouverts=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.k));
   $('pv-tot').innerHTML='<span><b>'+L.length+'</b> prélèvement'+(L.length>1?'s':'')+'</span><span><b>'+new Set(L.map(qui).filter(x=>x!==SANS_P)).size+'</b> personne(s)</span><span><b>'+new Set(L.map(ou).filter(x=>x!==SANS_C)).size+'</b> chantier(s)</span><span>Valeur TTC <b>'+fmt(somme(L))+'</b></span>'+(vue==='detail'?'':OT?'<span><b>'+nbO(outils()).replace(' ','</b> ')+' non rendu(s)</span>':'<span>Outils non chargés</span>');
-  if(!L.length&&!outils().length){ box.innerHTML='<div class="pv-v">'+(tous().length?'Aucun prélèvement avec ces choix.':'Aucun prélèvement enregistré. Clique sur « Nouveau prélèvement » pour commencer.')+'</div>'; return; }
+  if(!L.length&&!outils().length){ box.innerHTML='<div class="pv-v">'+(tous().length?'Aucun prélèvement avec ces choix.':'Aucun prélèvement enregistré. Clique sur « + Sortie » pour commencer.')+'</div>'; return; }
   if(vue==='detail'){
     box.innerHTML='<div class="card pv-l"><table><thead><tr><th>Date</th><th>Personne</th><th>Chantier</th><th>Article</th><th class="n">Quantité</th><th class="n">Valeur TTC</th><th>N° BS</th><th></th></tr></thead><tbody>'+parDate(L).map(s=>{
       const d=' data-id="'+h(s.id)+'" data-r="'+h(s.produitRef)+'"';
@@ -10261,6 +10236,19 @@ function rendre(){
   box.innerHTML=G.map(([k,R])=>'<details class="pv-g" data-k="'+h(k)+'"'+(G.length===1||ouverts.has(k)?' open':'')+'><summary><b>'+h(k)+'</b><span>'+(vue==='personne'?new Set(R.map(ou)).size+' chantier(s)':new Set(R.map(qui)).size+' personne(s)')+', '+nbP(R)+(outils(k).length?', '+nbO(outils(k)):'')+'</span><span>'+fmt(somme(R))+' TTC</span>'+(vue==='chantier'&&R.some(aLier)?'<button type="button" class="btn btn-primary btn-sm" data-a="lier" data-k="'+h(k)+'">Lier à un chantier</button>':'')+'<button type="button" class="btn btn-outline btn-sm" data-a="impr" data-k="'+h(k)+'">Imprimer</button></summary><div class="tb"><table>'+tete(true)+'<tbody>'+corpsGroupe(R,true)+corpsOutils(k,true)+'</tbody></table></div></details>').join('');
 }
 window.renderPrelevements=rendre;
+// personne : nom à afficher seul (onglet « Par personne »), '' = tout le monde
+window.ongletPrelevements=function(o,personne){
+  squelette(); onglet=o;
+  document.querySelectorAll('#pv-tabs .tab').forEach(t=>t.classList.toggle('active',t.dataset.v===o));
+  $('pv-pers').classList.toggle('active',o==='personne'); $('stp-sorties').classList.toggle('active',o!=='personne');
+  if(o==='personne'){
+    if(personne!=null){ ['pv-du','pv-au','pv-c','pv-q'].forEach(i=>$(i).value=''); const p=tous().some(s=>qui(s)===personne)?personne:''; $('pv-p').innerHTML='<option value="'+h(p)+'"></option>'; $('pv-p').value=p; }
+    rendre(); return;
+  }
+  sorVue=o; sorOuvert=null; selGroupes.clear(); selSorties.clear();
+  const i=$('flt-q-sor'); if(trouverBon(i.value)) i.value='';
+  fillMoisSelect('flt-mois-sor',D.sorties.map(s=>s.date)); renderSorties();
+};
 
 // Impression : ce qui est affiché, ou une seule personne / un seul chantier
 function choisirImpression(k){
@@ -10305,12 +10293,11 @@ const _sv=window.saveSortieGroupe; window.saveSortieGroupe=function(){
   return _sv.apply(this,arguments);
 };
 const actif=()=>$('pg-prelevements').classList.contains('active');
-const _rs=window.renderSorties; window.renderSorties=function(){ const r=_rs.apply(this,arguments); if(actif()) rendre(); return r; };
+const _rs=window.renderSorties; window.renderSorties=function(){ const r=_rs.apply(this,arguments); if(actif()&&onglet==='personne') rendre(); return r; };
 const _n=window.nav; window.nav=function(page){ const r=_n.apply(this,arguments); mode=false;
   if(page==='prelevements'){
-    $('ptitle').textContent='Prélèvements'; const tb=$('tbar'); tb.innerHTML='';
-    [['Imprimer','outline',()=>choisirImpression('')],['Nouveau prélèvement','primary',nouveauPrelevement]].forEach(([t,c,f])=>{ const b=document.createElement('button'); b.className='btn btn-'+c+' btn-sm'; b.textContent=t; b.onclick=f; tb.appendChild(b); });
-    rendre(); chargerOutils();
+    $('ptitle').textContent='Prélèvements'; $('tbar').innerHTML='';
+    ongletPrelevements(onglet); chargerOutils();
   }
   return r; };
 })();
