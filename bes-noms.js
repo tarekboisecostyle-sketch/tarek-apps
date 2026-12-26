@@ -74,5 +74,13 @@
       if (champChantier.value !== avant || l) apres();
     });
   }
-  window.BESNoms = { brancherListe, plat, brancherChantier, brancher, liste, norm };
+  // Un seul N° de bon par liste papier : même chantier (et même nom de liste s'il est écrit) = même bon, quelle que soit la date.
+  // B = [{ c:[noms du chantier], l:nom de la liste, bs }], du plus ancien au plus récent. Même règle côté serveur : bes_bon_du_chantier.
+  const cleBon = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9\u0621-\u064A]+/g, ' ').trim();
+  function bon(B, chantier, liste) {
+    const c = cleBon(chantier), l = cleBon(liste); if (!c || c === 'CHANTIER A PRECISER') return '';
+    const M = B.filter(x => x.bs && x.c.some(n => cleBon(n) === c)), x = (l && M.find(m => cleBon(m.l) === l)) || M.find(m => !l || !cleBon(m.l));
+    return x ? x.bs : '';
+  }
+  window.BESNoms = { bon, brancherListe, plat, brancherChantier, brancher, liste, norm };
 })();

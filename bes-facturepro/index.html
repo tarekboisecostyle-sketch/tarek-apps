@@ -1235,9 +1235,10 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
       <datalist id="pers-datalist"></datalist>
     </div>
     <div class="fg">
-      <label>N° BS <span style="font-size:10px;color:var(--muted);">(vide = auto BS-XXX)</span></label>
+      <label>N° BS <span style="font-size:10px;color:var(--muted);">(vide = automatique, un seul bon par chantier)</span></label>
       <input id="so-bs" placeholder="Ex: 045 (cahier) ou laisser vide" list="bs-datalist">
       <datalist id="bs-datalist"></datalist>
+      <small id="so-bs-info" aria-live="polite" style="color:#1F497D;font-weight:600;margin-top:4px;"></small>
     </div>
     <div class="fg"><label>Note générale</label><input id="so-note" placeholder="Remarque…"></div>
   </div>
@@ -2408,10 +2409,37 @@ function genAutoNumBS() {
   const annee = new Date().getFullYear();
   const re = new RegExp('^BS-\\d+-' + annee + '$');
   const existing = (D.sorties||[])
-    .filter(s => s.bs && s.bsAuto && re.test(s.bs))
+    .filter(s => s.bs && re.test(s.bs))
     .map(s => parseInt(s.bs.split('-')[1]) || 0);
   const nextNum = existing.length > 0 ? Math.max(...existing) + 1 : 1;
   return `BS-${String(nextNum).padStart(3,'0')}-${annee}`;
+}
+
+// Bon déjà ouvert pour ce chantier / cette liste papier ('' si aucun). sauf : id de sortie à ignorer
+function bonDuChantier(chantier, liste, sauf){
+  const B=(D.sorties||[]).filter(s=>s.bs&&s.destination==='Chantier'&&s.typeMvt!=='AJUSTEMENT_INV'&&String(s.id)!==String(sauf||''))
+    .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(Number(a.id)||0)-(Number(b.id)||0))
+    .map(s=>({c:[chantierDe(s),s.chantierNom],l:s.nomListe,bs:String(s.bs).trim()}));
+  return BESNoms.bon(B,chantier,liste);
+}
+const estBsAuto=bs=>/^BS-\d+-\d{4}$/.test(bs);
+// « BS-033-2026 », « BS 33 » ou « 033 » → numéro de bon existant ('' sinon)
+function trouverBon(q, strict){
+  q=String(q||'').trim().toUpperCase(); if(!q) return '';
+  const tous=[...new Set((D.sorties||[]).map(s=>String(s.bs||'').trim()).filter(Boolean))];
+  const m=q.match(/^(BS[\s-]*)?(\d+)(?:[\s\/-]+(\d{4}))?$/);
+  if(!m||(strict&&!m[1])||(!m[1]&&m[2].length<3)) return '';
+  const exact=tous.find(b=>b.toUpperCase()===q); if(exact) return exact;
+  return tous.map(b=>b.match(/^BS-(\d+)-(\d{4})$/)).filter(x=>x&&+x[1]===+m[2]&&(!m[3]||x[2]===m[3])).sort((a,b)=>b[2]-a[2]).map(x=>x[0])[0]||'';
+}
+// Sous la case N° BS : le numéro à écrire sur la liste papier, avant d'enregistrer
+function majBsInfo(){
+  const v=id=>(document.getElementById(id)||{}).value||'', el=document.getElementById('so-bs-info'); if(!el) return;
+  const id=v('sortie-edit-id'), s=id&&(D.sorties||[]).find(x=>String(x.id)===id);
+  if(v('so-bs').trim()){ el.textContent=''; return; }
+  const ch=v('so-dest')==='Chantier'?(v('so-detail')||v('so-liste')):'', b=ch&&bonDuChantier(ch,v('so-liste'),id);
+  if(s&&s.bs&&!(estBsAuto(s.bs)&&sorNormCh(ch)!==sorNormCh(chantierDe(s)))) el.textContent='Bon actuel : '+s.bs;
+  else el.textContent=b?'Même chantier : le bon '+b+' continue':'Nouveau bon : '+genAutoNumBS();
 }
 
 function openDocModal(idx) {
@@ -4196,8 +4224,8 @@ function saveEntreeGroupe(){
       // Calculer ou attribuer le N° BS
       let bs = directBs, bsAuto = false;
       if(!bs){
-        bs = genAutoNumBS();
-        bsAuto = true;
+        bs = (directDest==='Chantier' && bonDuChantier(directDetail,'')) || genAutoNumBS();
+        bsAuto = estBsAuto(bs);
       }
       // PMP figé pour la sortie = PMP courant (qui inclut la nouvelle entrée)
       const pmpSortie = D.stock[idx].pmp || pu;
@@ -4574,7 +4602,9 @@ function toggleDestDetail(){
   ['so-chef-wrap','so-pers-wrap'].forEach(id=>{const w=document.getElementById(id); if(w) w.style.display=(dest==='Autres'?'none':'flex');});
 }
 
+['input','change','click'].forEach(t=>document.getElementById('modal-sortie').addEventListener(t,()=>setTimeout(majBsInfo)));
 function renderSortieLignes(){
+  setTimeout(majBsInfo);
   const tbody=document.getElementById('sortie-lignes-body');
   if(!tbody)return;
   tbody.innerHTML=sortieLignes.map((l,i)=>{
@@ -4651,6 +4681,7 @@ function saveSortieGroupe(){
       }
     }
     // Mise à jour IN-PLACE
+    const chantierChange = sorNormCh(detail)!==sorNormCh(chantierDe(old));
     old.date = date;
     old.qty = l.qty;
     old.pmpSortie = nouveauProduit.pmp || nouveauProduit.pu || 0;
@@ -4665,9 +4696,10 @@ function saveSortieGroupe(){
     if(bsManuel){
       old.bs = bsManuel;
       old.bsAuto = false;
-    } else if(!old.bs){
-      old.bs = genAutoNumBS();
-      old.bsAuto = true;
+    } else if(!old.bs || (chantierChange && estBsAuto(old.bs))){
+      // pas de bon, ou chantier corrigé : prendre le bon de ce chantier
+      old.bs = (dest==='Chantier' && bonDuChantier(detail,nomListe,old.id)) || genAutoNumBS();
+      old.bsAuto = estBsAuto(old.bs);
     }
     old.corrigeLe = new Date().toISOString();
     old.produitRef = nouveauProduit.ref;
@@ -4687,19 +4719,12 @@ function saveSortieGroupe(){
   const insuf=valides.filter(l=>l.qty>D.stock[l.pi].qty);
   if(insuf.length){setTimeout(()=>notify('⚠️ Stock négatif : '+insuf.map(l=>D.stock[l.pi].des).join(', ')+' (inventaire à refaire)',''),1500);}
   let nb=0;
+  // Même chantier / même liste papier : le bon déjà ouvert continue, même à une autre date
+  const bs = bsManuel || (dest==='Chantier' && bonDuChantier(detail,nomListe)) || genAutoNumBS();
+  const bsAuto = bsManuel ? false : estBsAuto(bs);
   valides.forEach((l,i)=>{
     const idx=l.pi,prod=D.stock[idx];
     const pmpSortie = prod.pmp || prod.pu || 0;
-    // BS : si plusieurs lignes, le N° BS est partagé (un seul BS pour le groupe)
-    let bs, bsAuto;
-    if(bsManuel){
-      bs = bsManuel; bsAuto = false;
-    } else {
-      // Pour multi-lignes, tous partagent le même N° auto généré une seule fois
-      if(i===0) bs = genAutoNumBS();
-      else bs = D.sorties[0]?.bs || genAutoNumBS();
-      bsAuto = true;
-    }
     D.sorties.unshift({
       id:Date.now()+i,
       date, produitRef:prod.ref, produitDes:prod.des, produitIdx:idx,
@@ -4711,7 +4736,7 @@ function saveSortieGroupe(){
     nb++;
   });
   save();closeModal('modal-sortie');
-  notify(nb+' sortie(s) enregistree(s) vers '+dest,'ok');
+  notify(nb+' sortie(s) enregistrée(s), bon '+bs+' : écris ce numéro sur la liste papier','ok');
   renderSorties();renderStock();renderDashboard();
 }
 function saveSortie(){saveSortieGroupe();}
@@ -4727,19 +4752,22 @@ function sorGroupeDe(s){
   return s.destination==='Atelier'||s.destination==='Autres' ? s.destination : 'Chantier non précisé';
 }
 // Affiche la liste des groupes et renvoie true ; sinon réduit « list » au groupe ouvert et renvoie false (tableau détaillé)
-function renderSortiesGroupes(list){
+function renderSortiesGroupes(list,bonQ){
   const bon=sorVue==='bon', box=document.getElementById('sg-liste'), fil=document.getElementById('sg-fil');
   document.querySelectorAll('#sg-vues button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sorVue)));
   const g=new Map();
-  if(sorVue!=='lignes') list.forEach(s=>{ const k=sorGroupeDe(s); g.has(k)?g.get(k).push(s):g.set(k,[s]); });
+  if(sorVue!=='lignes'&&!bonQ) list.forEach(s=>{ const k=sorGroupeDe(s); g.has(k)?g.get(k).push(s):g.set(k,[s]); });
   if(sorOuvert!=null&&!g.has(sorOuvert)) sorOuvert=null;
-  const enListe=sorVue!=='lignes'&&sorOuvert==null;
+  const enListe=sorVue!=='lignes'&&sorOuvert==null&&!bonQ;
   document.getElementById('tbl-sorties').style.display=enListe?'none':'';
   document.getElementById('btn-lier-sor').style.display=enListe?'none':'';
   box.style.display=enListe?'':'none';
   if(!enListe){
     if(sorOuvert!=null){ const L=g.get(sorOuvert); list.length=0; L.forEach(s=>list.push(s)); }
-    fil.innerHTML=sorOuvert==null?'':'<button type="button" class="btn btn-outline btn-sm" data-retour>← '+(bon?'Tous les bons':'Tous les chantiers')+'</button><b>'+escSor(sorOuvert)+'</b>';
+    const titre=bonQ||sorOuvert, u=a=>[...new Set(a.filter(Boolean))], j=list.map(s=>s.date).filter(Boolean).sort();
+    const autres=bonQ||bon?u(list.map(s=>sorNormCh(chantierDe(s)))):u(list.map(s=>s.bs)).sort();
+    const infos=[autres.slice(0,4).join(', ')+(autres.length>4?' +'+(autres.length-4):''),u(list.map(s=>sorNormNom(personneDe(s)))).join(', '),j.length?dFrS(j[0])+(j[j.length-1]!==j[0]?' au '+dFrS(j[j.length-1]):''):''].filter(Boolean).join(' · ');
+    fil.innerHTML=titre==null?'':'<button type="button" class="btn btn-outline btn-sm" data-retour>← '+(bon?'Tous les bons':sorVue==='lignes'?'Toutes les lignes':'Tous les chantiers')+'</button><b>'+escSor(titre)+'</b><span>'+escSor(infos)+'</span>';
     return false;
   }
   const uniq=a=>[...new Set(a.filter(Boolean))], noms=a=>escSor(a.slice(0,3).join(', '))+(a.length>3?' +'+(a.length-3):'')||'-';
@@ -4755,9 +4783,9 @@ function renderSortiesGroupes(list){
 }
 document.getElementById('stp-sorties').addEventListener('click',e=>{
   const v=e.target.closest('#sg-vues button'), k=e.target.closest('#sg-liste tr[data-k]');
-  if(v){ sorVue=v.dataset.v; sorOuvert=null; }
+  if(v){ sorVue=v.dataset.v; sorOuvert=null; const i=document.getElementById('flt-q-sor'); if(trouverBon(i.value)) i.value=''; }
   else if(k) sorOuvert=k.dataset.k;
-  else if(e.target.closest('[data-retour]')) sorOuvert=null;
+  else if(e.target.closest('[data-retour]')){ if(sorOuvert==null) document.getElementById('flt-q-sor').value=''; sorOuvert=null; }
   else return;
   selSorties.clear(); renderSorties();
 });
@@ -4768,7 +4796,9 @@ function renderSorties(){
   const mo=(document.getElementById('flt-mois-sor')||{}).value||'';
   const q =((document.getElementById('flt-q-sor')||{}).value||'').toLowerCase().trim();
   const fL=(document.getElementById('flt-lien-sor')||{}).value||'';
+  const bonQ=trouverBon(q);
   const list=D.sorties.filter(s=>{
+    if(bonQ) return String(s.bs||'').trim()===bonQ;   // numéro de bon : tout le bon, sans les autres filtres
     if(mo&&!(s.date||'').startsWith(mo))return false;
     if(fD&&s.destination!==fD)return false;
     if(fL==='oui'&&!s.chantierId)return false;
@@ -4781,7 +4811,7 @@ function renderSorties(){
   });
   { const _m=sortSel('sor','flt-q-sor','renderSorties'); const _l=sortList(list,_m,s=>s.date,s=>s.id); list.length=0; _l.forEach(x=>list.push(x)); }
   const tb=document.getElementById('list-sorties');
-  if(renderSortiesGroupes(list)){ tb.innerHTML=''; majSelSorties(); renderRecapSorties(list,mo,fD); return; }
+  if(renderSortiesGroupes(list,bonQ)){ tb.innerHTML=''; majSelSorties(); renderRecapSorties(list,mo,fD); return; }
   if(!list.length){
     tb.innerHTML='<tr><td colspan="13" style="text-align:center;padding:22px;color:var(--muted);">Aucune sortie</td></tr>';
     majSelSorties();
@@ -9715,11 +9745,12 @@ function enTete(){
     const voile=document.createElement('div'); voile.className='menu-voile'; voile.onclick=()=>menuOuvert(false); document.body.appendChild(voile);
     document.addEventListener('keydown',e=>{ if(e.key==='Escape') menuOuvert(false); });
     const lab=document.createElement('label'); lab.className='hdr-search';
-    lab.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#56606d" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="hdr-q" type="search" aria-label="Rechercher un devis ou une facture" placeholder="Client, numéro, chantier">';
+    lab.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#56606d" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="hdr-q" type="search" aria-label="Rechercher un devis, une facture ou un bon de sortie" placeholder="Client, numéro, chantier, bon BS-…">';
     document.getElementById('ptitle').after(lab);
     document.getElementById('hdr-q').addEventListener('keydown',e=>{
       if(e.key!=='Enter') return;
       const q=e.target.value.trim(); if(!q) return;
+      if(trouverBon(q,true)){ go('stock'); stTab('sorties',2); document.getElementById('flt-q-sor').value=q; renderSorties(); return; }
       go('factures');
       const f=document.getElementById('flt-q-docs'); if(f){ f.value=q; renderDocs(); }
     });
@@ -10270,7 +10301,7 @@ const _n=window.nav; window.nav=function(page){ const r=_n.apply(this,arguments)
   return r; };
 })();
 </script>
-<script src="../bes-noms.js"></script>
+<script src="../bes-noms.js?v=20261226"></script>
 <script src="../bes-outillage.js"></script>
 <script>
 /* Sorties : « Pris par » se choisit dans la liste des personnes (../bes-noms.js) */

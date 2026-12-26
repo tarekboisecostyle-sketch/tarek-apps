@@ -104,7 +104,7 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
   <label>Pris par (personne)<input name="personne" required maxlength="40"></label>
   <label>Nom du chantier écrit sur la liste papier<input name="nomListe" list="d-liste" maxlength="75" autocomplete="off" placeholder="Exemple : Porte Hamid"></label>
   <label>Chantier dans l’application<input name="chantier" maxlength="75"></label>
-  <label>N° du bon de sortie (vide = automatique)<input name="bs" maxlength="30"></label>
+  <label>N° du bon de sortie (vide = automatique)<input name="bs" maxlength="30"><small id="bs-info" aria-live="polite"></small></label>
   <label>Remarque<input name="note" maxlength="180"></label>
   <div class="large lignes" role="group" aria-label="Produits du bon"></div>
   <div class="large"><button type="button" class="sec" data-plus>+ Ajouter un produit</button></div>
@@ -128,7 +128,7 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
 </div>
 <div id="msg" role="status" hidden></div>
 
-<script src="../bes-noms.js"></script>
+<script src="../bes-noms.js?v=20261226"></script>
 <script src="../bes-outillage.js"></script>
 <script>
 'use strict';
@@ -184,6 +184,12 @@ const fSortie = document.querySelector('form[data-type=sortie]');
 const noms = BESNoms.brancher(fSortie.personne, () => S), chantiers = BESNoms.brancherChantier(fSortie.chantier, () => S, true);
 BESNoms.brancherListe(fSortie.nomListe, fSortie.chantier, () => S.liens || [], () => chantiers.sync());
 fSortie.addEventListener('change', e => { if (e.target.name !== 'destination' && (fSortie.chantier.value || fSortie.nomListe.value.trim())) fSortie.destination.value = 'Chantier'; });
+// Numéro à écrire sur la liste papier : le même bon continue pour le même chantier
+function majBon() {
+  const l = fSortie.nomListe.value.trim(), c = fSortie.destination.value === 'Chantier' ? fSortie.chantier.value || l : '', b = c && BESNoms.bon(S.bons || [], c, l);
+  $('bs-info').textContent = fSortie.bs.value.trim() || !c ? '' : b ? 'Même chantier : le bon ' + b + ' continue' : 'Nouveau chantier : un nouveau numéro sera créé';
+}
+['input', 'change', 'reset'].forEach(t => fSortie.addEventListener(t, () => setTimeout(majBon)));
 async function charger() {
   const { data, error } = await sb.rpc('bes_stock_lire');
   if (error) throw error;
@@ -256,7 +262,7 @@ document.querySelectorAll('form[data-type]').forEach(f => f.addEventListener('su
   try {
     const { data, error } = await (lignes ? sb.rpc('bes_stock_saisir_lot', { p_type: type, p_data: d, p_lignes: lignes }) : sb.rpc('bes_stock_saisir', { p_type: type, p_data: d }));
     if (error) throw error;
-    dire(data.inchange ? 'Quantité déjà correcte, rien à changer' : 'Enregistré : ' + data.ref + (data.bs ? ', bon ' + data.bs : ''));
+    dire(data.inchange ? 'Quantité déjà correcte, rien à changer' : 'Enregistré : ' + data.ref + (data.bs ? ', bon ' + data.bs + ' (écris ce numéro sur la liste papier)' : ''));
     if (type === 'produit' || type === 'modif') { onglet('liste'); }
     else { const date = d.date; f.reset(); f.date.value = date; if (lignes) viderLignes(f); f.querySelector(lignes ? '.lg input' : '[name=prod]').focus(); }
     await charger();
