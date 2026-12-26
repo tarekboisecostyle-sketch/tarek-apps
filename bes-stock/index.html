@@ -83,6 +83,7 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
   <label>Unité<select name="unit"></select></label>
   <label>Seuil d’alerte<input name="seuil" type="number" min="0" step="any" value="5" required></label>
   <label>Fournisseur<input name="fournisseur" list="d-four" maxlength="80"></label>
+  <label id="p-prix">Prix d’achat TTC en DH (facultatif)<input name="prixTTC" type="number" min="0" max="10000000" step="any" inputmode="decimal" placeholder="Vide si tu ne l’as pas"></label>
   <div class="large barre" style="margin:0"><button>Enregistrer</button><button type="button" class="sec" id="b-annul">Annuler</button></div>
 </form></section>
 
@@ -177,7 +178,7 @@ function afficher() {
   $('t-saisies').replaceChildren(...S.saisies.map(s => { const d = s.data;
     const q = s.type === 'comptage' ? nb(d.reel) + ' ' + (d.unit || '') : d.qty != null ? nb(d.qty) + ' ' + (d.unit || '') : '';
     return ligne([new Date(s.cree_le).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }), NOMS[s.type], d.ref + ' — ' + d.des,
-      { t: q, c: 'n' }, [d.destination, d.detail, d.nomListe && !d.detail.endsWith(d.nomListe) && 'liste papier : ' + d.nomListe, d.bs, d.fournisseur, d.bl, d.note].filter(Boolean).join(' · ')]); }));
+      { t: q, c: 'n' }, [d.destination, d.detail, d.nomListe && !d.detail.endsWith(d.nomListe) && 'liste papier : ' + d.nomListe, d.bs, d.fournisseur, d.bl, d.prixTTC && nb(d.prixTTC) + ' DH TTC', d.note].filter(Boolean).join(' · ')]); }));
   if (!S.saisies.length) $('t-saisies').append(ligne(['', 'Aucune saisie pour le moment']));
 }
 const fSortie = document.querySelector('form[data-type=sortie]');
@@ -236,6 +237,7 @@ function fiche(p) {
   options(f.unit, u);
   $('p-titre').textContent = p ? 'Modifier ' + p.ref : 'Nouveau produit';
   if (p) ['des', 'cat', 'unit', 'seuil', 'fournisseur'].forEach(k => f[k].value = p[k] ?? '');
+  $('p-prix').hidden = !!p; // prix : seulement à la création
   const bloque = !!(p && p.bloque); // article avec mouvements : nom et unité verrouillés
   f.des.readOnly = bloque; [...f.unit.options].forEach(o => o.disabled = bloque && !o.selected);
   $('p-bloque').hidden = !bloque;
@@ -244,7 +246,7 @@ function fiche(p) {
 document.querySelectorAll('form[data-type]').forEach(f => f.addEventListener('submit', async ev => {
   ev.preventDefault();
   const d = Object.fromEntries(new FormData(f)); let type = f.dataset.type;
-  if (type === 'produit') { if (editRef) { type = 'modif'; d.ref = editRef; } }
+  if (type === 'produit') { if (editRef) { type = 'modif'; d.ref = editRef; delete d.prixTTC; } }
   else if (type === 'comptage') {
     const p = trouver(d.prod);
     if (!p) { dire('Choisis un produit dans la liste proposée', true); return; }
