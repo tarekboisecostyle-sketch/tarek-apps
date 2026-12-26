@@ -618,7 +618,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
         <div class="card">
           <div class="card-hdr">
             <div class="card-title">Stock produits</div>
-            <input class="search-inp" id="list-stock-sortanchor" placeholder="Rechercher…" oninput="renderStock(this.value)">
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><input class="search-inp" id="list-stock-sortanchor" placeholder="Rechercher…" oninput="renderStock(this.value)"><button type="button" class="btn btn-outline btn-sm" onclick="ouvrirImpressionStock()">Imprimer</button><button type="button" class="btn btn-primary btn-sm" onclick="openStockModal(-1)">+ Ajouter produit</button></div>
           </div>
           <table><thead><tr><th>Réf</th><th>Désignation</th><th>Catégorie</th><th>Unité</th><th>Quantité</th><th>Seuil</th><th>PU HT (MAD)</th><th>TVA</th><th>Valeur HT</th><th>Valeur TTC</th><th>Fournisseur</th><th>Actions</th></tr></thead>
           <tbody id="list-stock"></tbody></table>
@@ -635,7 +635,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
                 <select id="flt-mois-ent" onchange="renderEntrees()"><option value="">Tous mois</option></select>
                 <select id="flt-four-ent" onchange="renderEntrees()"><option value="">Tous fournisseurs</option></select>
               </div>
-              <button class="btn btn-green btn-sm" onclick="openEntreeModal()">+ Entrée</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="ouvrirImpressionStock()">Imprimer</button><button class="btn btn-green btn-sm" onclick="openEntreeModal()">+ Entrée</button>
             </div>
           </div>
           <table><thead><tr><th>Date</th><th>Produit</th><th>Qté</th><th>PU HT</th><th>Total HT</th><th>TVA</th><th>Total TTC</th><th>Fournisseur</th><th>N° BL</th><th>Note</th><th>Actions</th></tr></thead>
@@ -672,7 +672,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
                 </select>
               </div>
               <button class="btn btn-sm" id="btn-lier-sor" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;font-weight:700;" onclick="openLierSorties()">🔗 Lier au chantier (<span id="nb-sel-sor">0</span>)</button>
-              <button class="btn btn-primary btn-sm" onclick="openSortieModal()">+ Sortie</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="ouvrirImpressionStock()">Imprimer</button><button class="btn btn-primary btn-sm" onclick="openSortieModal()">+ Sortie</button>
             </div>
           </div>
           <div class="sg-bar">
@@ -1712,7 +1712,7 @@ function nav(page, el) {
   else if(page==='factures') { mkB('📤 Export JSON','green',openJsonExportModal); mkB('+ Nouveau document','primary',()=>openDocModal(-1)); renderDocs(); }
   else if(page==='clients') { mkB('+ Nouveau client','primary',()=>openClientModal(-1)); renderClients(); }
   else if(page==='fournisseurs') { mkB('+ Nouveau fournisseur','primary',()=>openFourModal(-1)); renderFournisseurs(); renderFourStats(); }
-  else if(page==='stock') { mkB('+ Ajouter produit','primary',()=>openStockModal(-1)); renderStock(); renderStockStats(); }
+  else if(page==='stock') { renderStock(); renderStockStats(); }
   else if(page==='commandes') { mkB('+ Nouveau BC','primary',()=>openCmdModal(-1)); renderCommandes(); renderCmdStats(); }
   else if(page==='import') { renderImportHist(); }
   else if(page==='parametres') { loadParams(); }
@@ -10049,10 +10049,6 @@ function imprimer(){
   if(!w){ notify('Autorise les pop-up pour imprimer','err'); return; }
   w.document.open(); w.document.write(htmlImpressionStock().replace('</body>','<script>setTimeout(function(){window.print()},400)<\/script></body>')); w.document.close();
 }
-const _n=window.nav;
-window.nav=function(page){ const r=_n.apply(this,arguments);
-  if(page==='stock'){ const b=document.createElement('button'); b.className='btn btn-outline btn-sm'; b.textContent='Imprimer'; b.onclick=ouvrirImpressionStock; document.getElementById('tbar').prepend(b); }
-  return r; };
 })();
 </script>
 <style>
