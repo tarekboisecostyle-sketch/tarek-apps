@@ -656,7 +656,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
           <div class="card-hdr">
             <div class="card-title">Sorties de stock</div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <input class="search-inp" id="flt-q-sor" placeholder="🔍 Article (nom ou réf)" oninput="renderSorties()" style="width:200px;">
+              <input class="search-inp" id="flt-q-sor" placeholder="🔍 Article, chantier, personne, N° de bon" oninput="renderSorties()" style="width:300px;max-width:100%;">
               <div class="mois-filter">
                 <select id="flt-mois-sor" onchange="renderSorties()"><option value="">Tous mois</option></select>
                 <select id="flt-dest-sor" onchange="renderSorties()">
@@ -675,7 +675,14 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
               <button class="btn btn-primary btn-sm" onclick="openSortieModal()">+ Sortie</button>
             </div>
           </div>
-          <table><thead><tr><th style="width:26px;"><input type="checkbox" id="sel-all-sor" title="Tout cocher" onchange="toggleAllSorties(this.checked)"></th><th>Date</th><th>N° BS</th><th>Produit</th><th>Qté</th><th>PMP HT</th><th>Valeur HT</th><th>TVA</th><th>Valeur TTC</th><th>Destination</th><th>Détail</th><th>Note</th><th>Actions</th></tr></thead>
+          <div class="sg-bar">
+            <div class="sg-vues" id="sg-vues" role="group" aria-label="Affichage des sorties">
+              <button type="button" data-v="chantier">Par chantier</button><button type="button" data-v="bon">Par bon de sortie</button><button type="button" data-v="lignes">Toutes les lignes</button>
+            </div>
+            <div id="sg-fil"></div>
+          </div>
+          <div id="sg-liste" class="sg-liste"></div>
+          <table id="tbl-sorties"><thead><tr><th style="width:26px;"><input type="checkbox" id="sel-all-sor" title="Tout cocher" onchange="toggleAllSorties(this.checked)"></th><th>Date</th><th>N° BS</th><th>Produit</th><th>Qté</th><th>PMP HT</th><th>Valeur HT</th><th>TVA</th><th>Valeur TTC</th><th>Destination</th><th>Détail</th><th>Note</th><th>Actions</th></tr></thead>
           <tbody id="list-sorties"></tbody></table>
         </div>
         <!-- Récapitulatif valorisation sorties -->
@@ -2944,7 +2951,7 @@ function stTab(tab, idx) {
   });
   document.querySelectorAll('#pg-stock .tab').forEach((t,i) => t.classList.toggle('active', i===idx));
   if(tab==='entrees') { fillMoisSelect('flt-mois-ent', D.entrees.map(e=>e.date)); updateFourFilter(); renderEntrees(); }
-  if(tab==='sorties') { fillMoisSelect('flt-mois-sor', D.sorties.map(s=>s.date)); renderSorties(); }
+  if(tab==='sorties') { sorOuvert=null; fillMoisSelect('flt-mois-sor', D.sorties.map(s=>s.date)); renderSorties(); }
   if(tab==='inventaire') { renderInventaireStats(); renderInvHistList(); initInvDates(); }
   if(tab==='fiches') renderFiches();
 }
@@ -4709,6 +4716,52 @@ function saveSortieGroupe(){
 }
 function saveSortie(){saveSortieGroupe();}
 
+// ── Sorties : d'abord la liste des chantiers (ou des bons), un clic ouvre le détail ──
+var sorVue='chantier';   // 'chantier' | 'bon' | 'lignes'
+var sorOuvert=null;      // chantier ou bon ouvert (null = liste)
+function sorGroupeDe(s){
+  if(sorVue==='bon') return s.bs?String(s.bs).trim():'Sans numéro de bon';
+  if(s.typeMvt==='AJUSTEMENT_INV') return 'Ajustement inventaire';
+  const c=sorNormCh(chantierDe(s));
+  if(c&&c!=='CHANTIER À PRÉCISER') return c;
+  return s.destination==='Atelier'||s.destination==='Autres' ? s.destination : 'Chantier non précisé';
+}
+// Affiche la liste des groupes et renvoie true ; sinon réduit « list » au groupe ouvert et renvoie false (tableau détaillé)
+function renderSortiesGroupes(list){
+  const bon=sorVue==='bon', box=document.getElementById('sg-liste'), fil=document.getElementById('sg-fil');
+  document.querySelectorAll('#sg-vues button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sorVue)));
+  const g=new Map();
+  if(sorVue!=='lignes') list.forEach(s=>{ const k=sorGroupeDe(s); g.has(k)?g.get(k).push(s):g.set(k,[s]); });
+  if(sorOuvert!=null&&!g.has(sorOuvert)) sorOuvert=null;
+  const enListe=sorVue!=='lignes'&&sorOuvert==null;
+  document.getElementById('tbl-sorties').style.display=enListe?'none':'';
+  document.getElementById('btn-lier-sor').style.display=enListe?'none':'';
+  box.style.display=enListe?'':'none';
+  if(!enListe){
+    if(sorOuvert!=null){ const L=g.get(sorOuvert); list.length=0; L.forEach(s=>list.push(s)); }
+    fil.innerHTML=sorOuvert==null?'':'<button type="button" class="btn btn-outline btn-sm" data-retour>← '+(bon?'Tous les bons':'Tous les chantiers')+'</button><b>'+escSor(sorOuvert)+'</b>';
+    return false;
+  }
+  const uniq=a=>[...new Set(a.filter(Boolean))], noms=a=>escSor(a.slice(0,3).join(', '))+(a.length>3?' +'+(a.length-3):'')||'-';
+  const ttc=s=>{ const p=D.stock.find(x=>x.ref===s.produitRef); return ht2ttc((s.qty||0)*prixSortieHT(s),p?tauxTvaProduit(p):tauxTvaGlobal()); };
+  fil.innerHTML='<span>'+g.size+(bon?' bon(s)':' chantier(s)')+', '+list.length+' ligne(s)</span>';
+  // l'ordre des groupes suit le tri choisi (plus récent / plus ancien)
+  box.innerHTML=g.size?'<table><thead><tr><th>'+(bon?'N° de bon':'Chantier')+'</th><th>'+(bon?'Chantier':'Bons')+'</th><th>Pris par</th><th>'+(bon?'Date':'Dernière sortie')+'</th><th class="n">Lignes</th><th class="n">Valeur TTC</th></tr></thead><tbody>'+
+    [...g].map(([k,L])=>{
+      const dates=L.map(s=>s.date).filter(Boolean).sort(), bons=uniq(L.map(s=>s.bs));
+      return '<tr data-k="'+escSor(k)+'"><td><button type="button">'+escSor(k)+'</button></td><td>'+(bon?noms(uniq(L.map(s=>sorNormCh(chantierDe(s))))):(bons.length||'-'))+'</td><td>'+noms(uniq(L.map(s=>sorNormNom(personneDe(s)))))+'</td><td>'+(dates.length?dFrS(dates[dates.length-1]):'-')+'</td><td class="n">'+L.length+'</td><td class="n"><b>'+fmt(L.reduce((t,s)=>t+ttc(s),0))+'</b></td></tr>';
+    }).join('')+'</tbody></table>':'<div style="text-align:center;padding:22px;color:var(--muted);">Aucune sortie</div>';
+  return true;
+}
+document.getElementById('stp-sorties').addEventListener('click',e=>{
+  const v=e.target.closest('#sg-vues button'), k=e.target.closest('#sg-liste tr[data-k]');
+  if(v){ sorVue=v.dataset.v; sorOuvert=null; }
+  else if(k) sorOuvert=k.dataset.k;
+  else if(e.target.closest('[data-retour]')) sorOuvert=null;
+  else return;
+  selSorties.clear(); renderSorties();
+});
+
 function renderSorties(){
   fillMoisSelect('flt-mois-sor',D.sorties.map(s=>s.date));
   const fD=(document.getElementById('flt-dest-sor')||{}).value||'';
@@ -4721,13 +4774,14 @@ function renderSorties(){
     if(fL==='oui'&&!s.chantierId)return false;
     if(fL==='non'&&s.chantierId)return false;
     if(q){
-      const t=((s.produitDes||'')+' '+(s.produitRef||'')+' '+(s.detail||'')+' '+(s.note||'')).toLowerCase();
+      const t=((s.produitDes||'')+' '+(s.produitRef||'')+' '+(s.detail||'')+' '+chantierDe(s)+' '+(s.nomListe||'')+' '+(s.bs||'')+' '+(s.note||'')).toLowerCase();
       if(!t.includes(q))return false;
     }
     return true;
   });
   { const _m=sortSel('sor','flt-q-sor','renderSorties'); const _l=sortList(list,_m,s=>s.date,s=>s.id); list.length=0; _l.forEach(x=>list.push(x)); }
   const tb=document.getElementById('list-sorties');
+  if(renderSortiesGroupes(list)){ tb.innerHTML=''; majSelSorties(); renderRecapSorties(list,mo,fD); return; }
   if(!list.length){
     tb.innerHTML='<tr><td colspan="13" style="text-align:center;padding:22px;color:var(--muted);">Aucune sortie</td></tr>';
     majSelSorties();
@@ -4914,11 +4968,12 @@ function renderRecapSorties(list,mo,fD){
     html+='<td style="text-align:right;padding:8px;font-family:var(--mono);color:'+col+';">'+fmt(dData.ht)+'</td>';
     html+='<td style="text-align:right;padding:8px;font-family:var(--mono);color:#1F497D;background:#d6eaf8;">'+fmt(dData.ttc)+'</td>';
     html+='</tr>';
-    const subs=Object.keys(dData.subs).sort((a,b)=>dData.subs[b].ht-dData.subs[a].ht);
+    // les chantiers sont déjà listés au-dessus en vue « Par chantier » / « Par bon »
+    const subs=sorVue!=='lignes'?[]:Object.keys(dData.subs).sort((a,b)=>dData.subs[b].ht-dData.subs[a].ht);
     subs.forEach(sub=>{
       const sData=dData.subs[sub];
       html+='<tr style="border-bottom:1px solid #f1f5f9;">';
-      html+='<td style="padding:6px 8px 6px 28px;color:#475569;">↳ '+sub+'</td>';
+      html+='<td style="padding:6px 8px 6px 28px;color:#475569;">↳ '+escSor(sub)+'</td>';
       html+='<td style="text-align:center;padding:6px 8px;font-family:var(--mono);font-size:11px;">'+sData.nbLignes+'</td>';
       html+='<td style="text-align:right;padding:6px 8px;color:var(--muted);font-size:10px;">—</td>';
       html+='<td style="text-align:right;padding:6px 8px;font-family:var(--mono);">'+fmt(sData.ht)+'</td>';
@@ -9961,6 +10016,9 @@ window.nav=function(page){ const r=_n.apply(this,arguments);
 })();
 </script>
 <style>
+.sg-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);} #sg-fil{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;color:var(--muted);} #sg-fil b{color:var(--txt);font-size:15.5px;}
+.sg-vues{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;} .sg-vues button{border:0;background:#fff;padding:8px 14px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--txt);} .sg-vues button+button{border-left:1px solid var(--border);} .sg-vues button[aria-pressed=true]{background:#2E5A8E;color:#fff;font-weight:600;}
+.sg-liste{overflow-x:auto;} .sg-liste table{width:100%;border-collapse:collapse;} .sg-liste .n{text-align:right;white-space:nowrap;} .sg-liste tr[data-k]{cursor:pointer;} .sg-liste tr[data-k]:hover td{background:#f4f6f8;} .sg-liste td button{border:0;background:none;padding:4px 0;font:inherit;font-weight:600;color:#2E5A8E;text-align:left;cursor:pointer;}
 .pv-f{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-bottom:16px;} .pv-f label{display:grid;gap:4px;font-size:13px;color:var(--muted);min-width:0;} .pv-f select{max-width:230px;}
 .pv-t{display:flex;flex-wrap:wrap;gap:6px 26px;margin:14px 0;font-size:14px;color:var(--muted);} .pv-t b{color:var(--txt);font-size:17px;}
 .pv-g{border:1px solid var(--border);border-radius:8px;margin-bottom:10px;background:#fff;}
