@@ -43,20 +43,12 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--bleu);font-weight:600
 
 <section>
   <h2>La feuille (cm)</h2>
-  <label>Format
-    <select id="fmt">
-      <option value="280x210">280 × 210</option>
-      <option value="280x180">280 × 180</option>
-      <option value="280x120">280 × 120</option>
-      <option value="305x210">305 × 210</option>
-      <option value="366x210">366 × 210</option>
-      <option value="">Autre format</option>
-    </select>
-  </label>
-  <div class="deux" id="libre" hidden>
+  <label>MDF<select id="fmt"></select></label>
+  <div class="deux">
     <label>Longueur<input id="FL" inputmode="decimal" autocomplete="off"></label>
     <label>Largeur<input id="Fl" inputmode="decimal" autocomplete="off"></label>
   </div>
+  <p class="gris" id="note" style="margin:8px 0 0"></p>
 </section>
 
 <section>
@@ -72,7 +64,7 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--bleu);font-weight:600
 
 <p id="err" role="alert" hidden></p>
 <div id="res" aria-live="polite" hidden>
-  <p>Quantité à saisir</p>
+  <p id="qt">Quantité à saisir</p>
   <p class="q"><span id="q"></span> <small id="qu"></small></p>
   <p class="gris" id="detail"></p>
   <p class="f"><b id="n"></b></p>
@@ -82,6 +74,7 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--bleu);font-weight:600
 </main>
 
 <script src="calcul.js"></script>
+<script src="panneaux.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const num = s => { s = String(s).trim().replace(',', '.'); return /^\d*\.?\d+$|^\d+\.$/.test(s) ? parseFloat(s) : NaN; };
@@ -103,9 +96,8 @@ function ligne() {
 function maj() {
   const lgs = [...document.querySelectorAll('.lg')];
   lgs.forEach(d => d.classList.toggle('seul', lgs.length === 1));
-  $('libre').hidden = $('fmt').value !== '';
-  const [FL, Fl] = $('fmt').value ? $('fmt').value.split('x').map(Number) : [num($('FL').value), num($('Fl').value)];
-  try { localStorage.setItem('bes-feuilles-format', JSON.stringify([$('fmt').value, $('FL').value, $('Fl').value])); } catch (e) {}
+  const pan = PANNEAUX.find(p => p[0] === $('fmt').value);
+  const FL = num($('FL').value), Fl = num($('Fl').value);
 
   const finir = err => {
     $('err').hidden = !err; $('err').textContent = err || '';
@@ -119,7 +111,8 @@ function maj() {
     if (vide) incomplet = true; else if (!ok) faux = true;
     return v;
   };
-  if (!$('fmt').value) { lire($('FL')); lire($('Fl')); }
+  lire($('FL')); lire($('Fl'));
+  $('note').textContent = !(FL > 0 && Fl > 0) && pan ? 'Dimension à mesurer : écrivez-la une fois, elle sera retenue sur cet appareil.' : '';
   const pcs = lgs.map(d => ({ L: lire(d.querySelector('.L')), l: lire(d.querySelector('.l')), n: lire(d.querySelector('.n'), true) }));
   const lame = num($('lame').value), lameOk = lame >= 0 && lame <= 20;
   $('lame').setAttribute('aria-invalid', !lameOk);
@@ -132,6 +125,7 @@ function maj() {
   if (r.trop) return finir(`Le morceau ${fr(r.trop.L)} × ${fr(r.trop.l)} ne rentre pas dans la feuille ${fr(FL)} × ${fr(Fl)}` + ($('fil').checked ? ' dans ce sens.' : '.'));
   finir('');
   $('res').hidden = false;
+  $('qt').textContent = 'Quantité à saisir' + (pan ? ` pour ${pan[1]} (${pan[0]})` : '');
   $('q').textContent = r.quantite < 0.01 ? '0,01' : fr(r.quantite);
   $('qu').textContent = s(r.quantite, 'feuille');
   $('detail').textContent = pcs.map(p => `${p.n} × (${fr(p.L)} × ${fr(p.l)})`).join(' + ') + ` = ${fr(r.surface / 1e4, 3)} m², feuille = ${fr(FL * Fl / 1e4, 3)} m²`;
@@ -160,10 +154,36 @@ function maj() {
   }
 }
 
-try {
-  const m = JSON.parse(localStorage.getItem('bes-feuilles-format'));
-  if (m) { $('fmt').value = m[0]; $('FL').value = m[1]; $('Fl').value = m[2]; }
-} catch (e) {}
+// Mémoire de l'appareil : dernier choix et dimensions corrigées par panneau
+const CLE = 'bes-feuilles';
+let mem = { choix: 'PAN-001', dims: {} };
+try { const m = JSON.parse(localStorage.getItem(CLE)); if (m && m.dims) mem = m; } catch (e) {}
+const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(mem)); } catch (e) {} };
+const dimsDe = v => mem.dims[v] || (PANNEAUX.find(p => p[0] === v) || [0, 0, ...v.split('x')]).slice(2).map(x => x == null ? '' : String(x).replace('.', ','));
+const nomOption = p => { const [a, b] = dimsDe(p[0]); return `${p[1]} — ${a && b ? `${a} × ${b}` : a ? `${a} × ?` : 'dimension ?'}`; };
+
+const groupe = (nom, options) => { const g = document.createElement('optgroup'); g.label = nom; options.forEach(([v, t]) => g.append(new Option(t, v))); $('fmt').append(g); };
+groupe('Panneaux du stock', PANNEAUX.map(p => [p[0], nomOption(p)]));
+groupe('Format seul', [...['280x210', '280x180', '280x122', '280x120', '305x210', '305x185', '366x210', '366x205'].map(v => [v, v.replace('x', ' × ')]), ['x', 'Autre format']]);
+
+function choisir() {
+  mem.choix = $('fmt').value; garder();
+  [$('FL').value, $('Fl').value] = dimsDe(mem.choix);
+}
+function corriger() {
+  const p = PANNEAUX.find(q => q[0] === $('fmt').value);
+  if (!p) { $('fmt').value = mem.choix = 'x'; mem.dims.x = [$('FL').value, $('Fl').value]; return garder(); }
+  mem.dims[p[0]] = [$('FL').value.trim(), $('Fl').value.trim()];
+  if (!mem.dims[p[0]].some(Boolean)) delete mem.dims[p[0]]; // tout effacé : retour à la dimension d'origine
+  garder();
+  $('fmt').selectedOptions[0].textContent = nomOption(p);
+}
+$('fmt').value = mem.choix;
+if (!$('fmt').value) $('fmt').value = 'PAN-001';
+choisir();
+$('fmt').addEventListener('input', choisir);
+$('FL').addEventListener('input', corriger);
+$('Fl').addEventListener('input', corriger);
 ligne();
 $('plus').onclick = () => { ligne().querySelector('.L').focus(); maj(); };
 document.querySelector('main').addEventListener('input', maj);
