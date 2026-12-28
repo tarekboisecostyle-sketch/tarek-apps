@@ -25,8 +25,8 @@ const PANNEAUX = [
   ['PAN-016', 'MDF en placage noyer 8 mm', 305, 210, PLACAGE],
   ['PAN-022', 'MDF gris high gloss 18 mm', 280, 122],
   ['PAN-014', 'MDF high gloss 18 mm', 280, 122],
-  ['PAN-003', 'MDF brut 18 mm', null, null],
-  ['PAN-004', 'MDF brut 8 mm', null, null],
-  ['PAN-007', 'MDF brut 5 mm', null, null],
+  ['PAN-003', 'MDF brut 18 mm', 366, 205],
+  ['PAN-004', 'MDF brut 8 mm', 366, 205],
+  ['PAN-007', 'MDF brut 5 mm', 366, 205],
   ['PAN-018', 'Contreplaqué gommé', 220, 100]
 ];
