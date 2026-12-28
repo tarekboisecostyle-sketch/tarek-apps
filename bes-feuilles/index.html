@@ -76,7 +76,7 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--bleu);font-weight:600
 </main>
 
 <script src="calcul.js"></script>
-<script src="panneaux.js?v=2"></script>
+<script src="panneaux.js?v=3"></script>
 <script>
 const $ = id => document.getElementById(id);
 const num = s => { s = String(s).trim().replace(',', '.'); return /^\d*\.?\d+$|^\d+\.$/.test(s) ? parseFloat(s) : NaN; };
@@ -167,7 +167,7 @@ const nomOption = p => { const [a, b] = dimsDe(p[0]); return `${p[1]} — ${a &&
 
 const groupe = (nom, options) => { const g = document.createElement('optgroup'); g.label = nom; options.forEach(([v, t]) => g.append(new Option(t, v))); $('fmt').append(g); };
 groupe('Panneaux du stock', PANNEAUX.map(p => [p[0], nomOption(p)]));
-groupe('Format seul', [...['280x210', '280x180', '280x122', '280x120', '244x210', '270x210', '305x210', '220x180', '366x210', '366x205'].map(v => [v, v.replace('x', ' × ')]), ['x', 'Autre format']]);
+groupe('Format seul', [...['280x210', '280x180', '280x122', '280x120', '244x210', '270x210', '305x210', '305x185', '366x210', '366x205'].map(v => [v, v.replace('x', ' × ')]), ['x', 'Autre format']]);
 
 function choisir() {
   mem.choix = $('fmt').value; garder();
