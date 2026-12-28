@@ -24,6 +24,7 @@ button:hover{border-color:var(--bleu);background:#f4f6f8}
 .lg{display:grid;grid-template-columns:1fr 1fr 1fr 44px;gap:8px;align-items:end;margin-bottom:10px}
 .lg button{padding:0;min-height:46px;font-size:20px}
 .lg.seul{grid-template-columns:1fr 1fr 1fr}.lg.seul button{display:none}
+#choix{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}#choix button{padding:0 4px;white-space:nowrap}#choix button[aria-pressed=true]{background:var(--bleu);border-color:var(--bleu);color:#fff}
 details{margin-top:14px}summary{cursor:pointer;color:var(--bleu);font-weight:600;min-height:32px}
 .coche{display:flex;align-items:center;gap:10px;margin:8px 0 12px;font-size:15px;min-height:32px}.coche input{width:20px;height:20px;flex:none}
 #res{background:#eaeff5;border-radius:8px;padding:18px}
@@ -44,6 +45,7 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--bleu);font-weight:600
 <section>
   <h2>La feuille (cm)</h2>
   <label>MDF<select id="fmt"></select></label>
+  <div id="choix" role="group" aria-label="Format de la feuille" hidden></div>
   <div class="deux">
     <label>Longueur<input id="FL" inputmode="decimal" autocomplete="off"></label>
     <label>Largeur<input id="Fl" inputmode="decimal" autocomplete="off"></label>
@@ -74,7 +76,7 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--bleu);font-weight:600
 </main>
 
 <script src="calcul.js"></script>
-<script src="panneaux.js"></script>
+<script src="panneaux.js?v=2"></script>
 <script>
 const $ = id => document.getElementById(id);
 const num = s => { s = String(s).trim().replace(',', '.'); return /^\d*\.?\d+$|^\d+\.$/.test(s) ? parseFloat(s) : NaN; };
@@ -112,7 +114,8 @@ function maj() {
     return v;
   };
   lire($('FL')); lire($('Fl'));
-  $('note').textContent = !(FL > 0 && Fl > 0) && pan ? 'Dimension à mesurer : écrivez-la une fois, elle sera retenue sur cet appareil.' : '';
+  $('note').textContent = !(FL > 0 && Fl > 0) && pan ? (pan[4] ? 'Choisissez le format de cette feuille.' : 'Dimension à mesurer : écrivez-la une fois, elle sera retenue sur cet appareil.') : '';
+  document.querySelectorAll('#choix button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === `${FL}x${Fl}`));
   const pcs = lgs.map(d => ({ L: lire(d.querySelector('.L')), l: lire(d.querySelector('.l')), n: lire(d.querySelector('.n'), true) }));
   const lame = num($('lame').value), lameOk = lame >= 0 && lame <= 20;
   $('lame').setAttribute('aria-invalid', !lameOk);
@@ -125,7 +128,7 @@ function maj() {
   if (r.trop) return finir(`Le morceau ${fr(r.trop.L)} × ${fr(r.trop.l)} ne rentre pas dans la feuille ${fr(FL)} × ${fr(Fl)}` + ($('fil').checked ? ' dans ce sens.' : '.'));
   finir('');
   $('res').hidden = false;
-  $('qt').textContent = 'Quantité à saisir' + (pan ? ` pour ${pan[1]} (${pan[0]})` : '');
+  $('qt').textContent = 'Quantité à saisir' + (pan ? ` pour ${pan[1]}` + (/^PAN-/.test(pan[0]) ? ` (${pan[0]})` : '') : '');
   $('q').textContent = r.quantite < 0.01 ? '0,01' : fr(r.quantite);
   $('qu').textContent = s(r.quantite, 'feuille');
   $('detail').textContent = pcs.map(p => `${p.n} × (${fr(p.L)} × ${fr(p.l)})`).join(' + ') + ` = ${fr(r.surface / 1e4, 3)} m², feuille = ${fr(FL * Fl / 1e4, 3)} m²`;
@@ -155,24 +158,33 @@ function maj() {
 }
 
 // Mémoire de l'appareil : dernier choix et dimensions corrigées par panneau
-const CLE = 'bes-feuilles';
+const CLE = 'bes-feuilles-2';
 let mem = { choix: 'PAN-001', dims: {} };
 try { const m = JSON.parse(localStorage.getItem(CLE)); if (m && m.dims) mem = m; } catch (e) {}
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(mem)); } catch (e) {} };
 const dimsDe = v => mem.dims[v] || (PANNEAUX.find(p => p[0] === v) || [0, 0, ...v.split('x')]).slice(2).map(x => x == null ? '' : String(x).replace('.', ','));
-const nomOption = p => { const [a, b] = dimsDe(p[0]); return `${p[1]} — ${a && b ? `${a} × ${b}` : a ? `${a} × ?` : 'dimension ?'}`; };
+const nomOption = p => { const [a, b] = dimsDe(p[0]); return `${p[1]} — ${a && b ? `${a} × ${b}` : p[4] ? 'format au choix' : 'dimension ?'}`; };
 
 const groupe = (nom, options) => { const g = document.createElement('optgroup'); g.label = nom; options.forEach(([v, t]) => g.append(new Option(t, v))); $('fmt').append(g); };
 groupe('Panneaux du stock', PANNEAUX.map(p => [p[0], nomOption(p)]));
-groupe('Format seul', [...['280x210', '280x180', '280x122', '280x120', '305x210', '305x185', '366x210', '366x205'].map(v => [v, v.replace('x', ' × ')]), ['x', 'Autre format']]);
+groupe('Format seul', [...['280x210', '280x180', '280x122', '280x120', '244x210', '270x210', '305x210', '220x180', '366x210', '366x205'].map(v => [v, v.replace('x', ' × ')]), ['x', 'Autre format']]);
 
 function choisir() {
   mem.choix = $('fmt').value; garder();
   [$('FL').value, $('Fl').value] = dimsDe(mem.choix);
+  const formats = (PANNEAUX.find(p => p[0] === mem.choix) || [])[4] || [];
+  $('choix').hidden = !formats.length;
+  $('choix').replaceChildren(...formats.map(f => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.f = f; b.textContent = f.replace('x', ' × ');
+    b.onclick = () => { [$('FL').value, $('Fl').value] = f.split('x'); maj(); };
+    return b;
+  }));
 }
 function corriger() {
   const p = PANNEAUX.find(q => q[0] === $('fmt').value);
   if (!p) { $('fmt').value = mem.choix = 'x'; mem.dims.x = [$('FL').value, $('Fl').value]; return garder(); }
+  if (p[4]) return; // format qui varie d'une feuille à l'autre : ne pas le retenir
   mem.dims[p[0]] = [$('FL').value.trim(), $('Fl').value.trim()];
   if (!mem.dims[p[0]].some(Boolean)) delete mem.dims[p[0]]; // tout effacé : retour à la dimension d'origine
   garder();
