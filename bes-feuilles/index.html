@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Calcul feuilles · Bois Eco-Style</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{--bleu:#2E5A8E;--txt:#151b23;--gris:#56606d;--ligne:#dfe4ea;--rouge:#b3261e}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--txt);font:16px/1.45 'Hanken Grotesk','Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--bleu);outline-offset:1px}
+main{max-width:620px;margin:0 auto;padding:18px 14px 48px}
+h1{font-size:23px;letter-spacing:-.015em;margin:0 0 18px}
+h2{font-size:17px;margin:0 0 10px}
+section{margin-bottom:24px}
+label{display:grid;gap:5px;font-size:14px;font-weight:500;color:#3a4551;min-width:0}
+input:not([type=checkbox]),select{font:inherit;font-size:16px;font-weight:400;color:var(--txt);width:100%;min-height:46px;padding:0 11px;border:1px solid #aeb7c1;border-radius:8px;background:#fff}
+input[aria-invalid=true]{border-color:var(--rouge)}
+button{font:inherit;font-weight:600;min-height:44px;border:1px solid #c9d0d8;background:#fff;color:var(--txt);border-radius:8px;padding:0 15px;cursor:pointer}
+button:hover{border-color:var(--bleu);background:#f4f6f8}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.lg{display:grid;grid-template-columns:1fr 1fr 1fr 44px;gap:8px;align-items:end;margin-bottom:10px}
+.lg button{padding:0;min-height:46px;font-size:20px}
+.lg.seul{grid-template-columns:1fr 1fr 1fr}.lg.seul button{display:none}
+details{margin-top:14px}summary{cursor:pointer;color:var(--bleu);font-weight:600;min-height:32px}
+.coche{display:flex;align-items:center;gap:10px;margin:8px 0 12px;font-size:15px;min-height:32px}.coche input{width:20px;height:20px;flex:none}
+#res{background:#eaeff5;border-radius:8px;padding:18px}
+#res p{margin:0}
+.q{font-size:44px;font-weight:700;line-height:1.15;letter-spacing:-.02em;color:#1f4a7d}
+.q small{font-size:19px;letter-spacing:0;font-weight:600}
+.f{margin-top:12px!important;padding-top:12px;border-top:1px solid #c6d2df}
+.gris{color:var(--gris);font-size:14.5px}
+#err{color:var(--rouge);margin:0 0 16px;font-weight:500}
+#plans figure{margin:0 0 16px}#plans figcaption{font-size:14.5px;color:var(--gris);margin-bottom:5px}
+#plans svg{display:block;width:100%;height:auto;max-height:420px}
+</style>
+</head>
+<body>
+<main>
+<h1>Calcul feuilles MDF</h1>
+
+<section>
+  <h2>La feuille (cm)</h2>
+  <label>Format
+    <select id="fmt">
+      <option value="280x210">280 × 210</option>
+      <option value="280x180">280 × 180</option>
+      <option value="280x120">280 × 120</option>
+      <option value="305x210">305 × 210</option>
+      <option value="366x210">366 × 210</option>
+      <option value="">Autre format</option>
+    </select>
+  </label>
+  <div class="deux" id="libre" hidden>
+    <label>Longueur<input id="FL" inputmode="decimal" autocomplete="off"></label>
+    <label>Largeur<input id="Fl" inputmode="decimal" autocomplete="off"></label>
+  </div>
+</section>
+
+<section>
+  <h2>Les morceaux utilisés (cm)</h2>
+  <div id="lignes"></div>
+  <button id="plus" type="button">+ Autre morceau</button>
+  <details>
+    <summary>Options de coupe</summary>
+    <label class="coche"><input type="checkbox" id="fil">Garder le sens du fil (ne pas tourner les morceaux)</label>
+    <label>Épaisseur de la lame (mm)<input id="lame" inputmode="decimal" value="4" autocomplete="off"></label>
+  </details>
+</section>
+
+<p id="err" role="alert" hidden></p>
+<div id="res" aria-live="polite" hidden>
+  <p>Quantité à saisir</p>
+  <p class="q"><span id="q"></span> <small id="qu"></small></p>
+  <p class="gris" id="detail"></p>
+  <p class="f"><b id="n"></b></p>
+  <p class="gris" id="aide"></p>
+</div>
+<section id="plans" style="margin-top:22px"></section>
+</main>
+
+<script src="calcul.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const num = s => { s = String(s).trim().replace(',', '.'); return /^\d*\.?\d+$|^\d+\.$/.test(s) ? parseFloat(s) : NaN; };
+const fr = (x, d = 2) => x.toLocaleString('fr-FR', { maximumFractionDigits: d });
+const s = (n, mot) => mot + (n >= 2 ? 's' : '');
+
+function ligne() {
+  const d = document.createElement('div');
+  d.className = 'lg';
+  d.innerHTML = '<label>Longueur<input class="L" inputmode="decimal" autocomplete="off"></label>' +
+    '<label>Largeur<input class="l" inputmode="decimal" autocomplete="off"></label>' +
+    '<label>Nombre<input class="n" inputmode="numeric" autocomplete="off" value="1"></label>' +
+    '<button type="button" aria-label="Supprimer ce morceau">×</button>';
+  d.querySelector('button').onclick = () => { d.remove(); maj(); };
+  $('lignes').append(d);
+  return d;
+}
+
+function maj() {
+  const lgs = [...document.querySelectorAll('.lg')];
+  lgs.forEach(d => d.classList.toggle('seul', lgs.length === 1));
+  $('libre').hidden = $('fmt').value !== '';
+  const [FL, Fl] = $('fmt').value ? $('fmt').value.split('x').map(Number) : [num($('FL').value), num($('Fl').value)];
+  try { localStorage.setItem('bes-feuilles-format', JSON.stringify([$('fmt').value, $('FL').value, $('Fl').value])); } catch (e) {}
+
+  const finir = err => {
+    $('err').hidden = !err; $('err').textContent = err || '';
+    $('res').hidden = true; $('plans').replaceChildren();
+  };
+  let incomplet = false, faux = false;
+  const lire = (el, entier) => {
+    const v = num(el.value), vide = el.value.trim() === '';
+    const ok = v > 0 && (!entier || Number.isInteger(v));
+    el.setAttribute('aria-invalid', !vide && !ok);
+    if (vide) incomplet = true; else if (!ok) faux = true;
+    return v;
+  };
+  if (!$('fmt').value) { lire($('FL')); lire($('Fl')); }
+  const pcs = lgs.map(d => ({ L: lire(d.querySelector('.L')), l: lire(d.querySelector('.l')), n: lire(d.querySelector('.n'), true) }));
+  const lame = num($('lame').value), lameOk = lame >= 0 && lame <= 20;
+  $('lame').setAttribute('aria-invalid', !lameOk);
+  if (faux) return finir('Vérifiez la case en rouge : un nombre plus grand que 0 (nombre de morceaux sans virgule).');
+  if (!lameOk) return finir('Épaisseur de la lame : entre 0 et 20 mm.');
+  if (incomplet) return finir('');
+  if (pcs.reduce((t, p) => t + p.n, 0) > 500) return finir('Maximum 500 morceaux par calcul.');
+
+  const r = calculer(FL, Fl, pcs, lame / 10, !$('fil').checked);
+  if (r.trop) return finir(`Le morceau ${fr(r.trop.L)} × ${fr(r.trop.l)} ne rentre pas dans la feuille ${fr(FL)} × ${fr(Fl)}` + ($('fil').checked ? ' dans ce sens.' : '.'));
+  finir('');
+  $('res').hidden = false;
+  $('q').textContent = r.quantite < 0.01 ? '0,01' : fr(r.quantite);
+  $('qu').textContent = s(r.quantite, 'feuille');
+  $('detail').textContent = pcs.map(p => `${p.n} × (${fr(p.L)} × ${fr(p.l)})`).join(' + ') + ` = ${fr(r.surface / 1e4, 3)} m², feuille = ${fr(FL * Fl / 1e4, 3)} m²`;
+  const N = r.feuilles.length;
+  $('n').textContent = `Pour couper : ${N} ${s(N, 'feuille')} ${N > 1 ? 'entières' : 'entière'}`;
+  $('aide').textContent = 'La quantité compte la surface des morceaux seulement, sans les chutes.';
+
+  const groupes = new Map();
+  r.feuilles.forEach(f => { const k = JSON.stringify(f); groupes.set(k, (groupes.get(k) || 0) + 1); });
+  let i = 0;
+  for (const [k, nb] of groupes) {
+    const fig = document.createElement('figure');
+    const nom = nb > 1 ? `Feuilles ${i + 1} à ${i + nb} (même coupe)` : `Feuille ${i + 1}`;
+    i += nb;
+    const t = Math.max(FL, Fl) / 32;
+    fig.innerHTML = `<figcaption>${nom}</figcaption><svg viewBox="-1 -1 ${FL + 2} ${Fl + 2}" role="img" aria-label="Plan de coupe ${nom}">` +
+      `<rect width="${FL}" height="${Fl}" fill="#f4f1ea" stroke="#56606d" vector-effect="non-scaling-stroke"/>` +
+      JSON.parse(k).map(p => {
+        const txt = `${fr(p.w)} × ${fr(p.h)}`, larg = txt.length * t * .56;
+        const droit = larg < p.w && t < p.h, tourne = !droit && larg < p.h && t < p.w;
+        const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+        return `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#bfd0e4" stroke="#2E5A8E" vector-effect="non-scaling-stroke"/>` +
+          (droit || tourne ? `<text x="${cx}" y="${cy}" font-size="${t}" text-anchor="middle" dominant-baseline="central" fill="#151b23"${tourne ? ` transform="rotate(-90 ${cx} ${cy})"` : ''}>${txt}</text>` : '');
+      }).join('') + '</svg>';
+    $('plans').append(fig);
+  }
+}
+
+try {
+  const m = JSON.parse(localStorage.getItem('bes-feuilles-format'));
+  if (m) { $('fmt').value = m[0]; $('FL').value = m[1]; $('Fl').value = m[2]; }
+} catch (e) {}
+ligne();
+$('plus').onclick = () => { ligne().querySelector('.L').focus(); maj(); };
+document.querySelector('main').addEventListener('input', maj);
+maj();
+</script>
+</body>
+</html>
