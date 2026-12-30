@@ -834,7 +834,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
             <select id="flt-four-cmd" onchange="renderCommandes()"><option value="">Tous fournisseurs</option></select>
             <select id="flt-etat-cmd" onchange="renderCommandes()">
               <option value="">Tous états</option>
-              <option value="brouillon">Brouillon</option>
+              <option value="brouillon">Officiel</option>
               <option value="envoye">Envoyé</option>
               <option value="recu">Reçu (partiel)</option>
               <option value="cloture">Clôturé</option>
@@ -983,7 +983,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
     <div class="fg"><label>Avance (%)</label><input type="number" id="d-avance" value="0" min="0" max="100" oninput="calcDoc()"></div>
     <div class="fg"><label>Statut</label>
       <select id="d-statut">
-        <option value="brouillon">Brouillon</option>
+        <option value="brouillon">Officiel</option>
         <option value="envoyee">Envoyé</option>
         <option value="payee">Payé</option>
         <option value="retard">En retard</option>
@@ -1380,7 +1380,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
     <div class="fg"><label>Délai livraison prévu</label><input type="date" id="cmd-delai"></div>
     <div class="fg"><label>État</label>
       <select id="cmd-etat">
-        <option value="brouillon">Brouillon</option>
+        <option value="brouillon">Officiel</option>
         <option value="envoye">Envoyé</option>
         <option value="recu">Reçu (partiel)</option>
         <option value="cloture">Clôturé</option>
@@ -1620,8 +1620,8 @@ function valeurStockTotale(){
 const today = () => new Date().toISOString().split('T')[0];
 const MONTHS = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
 const MONTH_NAMES = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
-const stL = {payee:'Payée',envoyee:'Envoyé',brouillon:'Brouillon',retard:'En retard'};
-const stC = {payee:'s-p',envoyee:'s-e',brouillon:'s-b',retard:'s-r'};
+const stL = {payee:'Payée',envoyee:'Envoyé',brouillon:'Officiel',retard:'En retard'};
+const stC = {payee:'s-p',envoyee:'s-e',brouillon:'s-e',retard:'s-r'};
 
 function notify(msg, type='') {
   const n = document.getElementById('notif');
@@ -1788,7 +1788,7 @@ function renderDashboard() {
   const cmdCours = D.commandes.filter(c=>c.etat!=='cloture').slice(0,5);
   cb.innerHTML = cmdCours.map(cmd=>{
     const etatBadge = {brouillon:'bgr',envoye:'bb',recu:'ba',cloture:'bg'};
-    const etatL = {brouillon:'Brouillon',envoye:'Envoyé',recu:'Reçu partiel',cloture:'Clôturé'};
+    const etatL = {brouillon:'Officiel',envoye:'Envoyé',recu:'Reçu partiel',cloture:'Clôturé'};
     return `<tr>
       <td><strong>${cmd.num}</strong></td>
       <td>${cmd.fournisseur||'-'}</td>
@@ -1825,7 +1825,7 @@ function renderCmdStats() {
   el.style.gridTemplateColumns='repeat(7,1fr)';
   el.innerHTML=[
     ['Total BC',total,'bb','blue',''],
-    ['Brouillons',brouillon,'bgr','blue',''],
+    ['À envoyer',brouillon,'bgr','blue',''],
     ['Envoyés',envoye,'ba','amber',''],
     ['Reçus partiel',recu,'bb','blue',''],
     ['Clôturés',cloture,'bg','green',''],
@@ -2028,7 +2028,7 @@ function renderCommandes(){
   });
   { const _m=sortSel('cmd','flt-mois-cmd','renderCommandes'); const _l=sortList(list,_m,c=>c.date,c=>trailNum(c.num)); list.length=0; _l.forEach(x=>list.push(x)); }
   const etatBadge={brouillon:'bgr',envoye:'bb',recu:'ba',cloture:'bg'};
-  const etatL={brouillon:'Brouillon',envoye:'Envoyé',recu:'Reçu partiel',cloture:'Clôturé'};
+  const etatL={brouillon:'Officiel',envoye:'Envoyé',recu:'Reçu partiel',cloture:'Clôturé'};
   const tb=document.getElementById('list-cmd');
   if(!list.length){tb.innerHTML='<tr><td colspan="10" style="text-align:center;padding:22px;color:var(--muted);">Aucune commande</td></tr>';return;}
   tb.innerHTML=list.map(cmd=>{
@@ -2049,7 +2049,7 @@ function renderCommandes(){
       <td>
         <span class="badge ${etatBadge[cmd.etat]||'bgr'}">${etatL[cmd.etat]||cmd.etat}</span>
         <select onchange="chgCmdEtat(${ri},this.value)" style="font-size:10px;padding:2px 5px;border:1px solid var(--border);border-radius:4px;margin-left:4px;">
-          <option value="brouillon" ${cmd.etat==='brouillon'?'selected':''}>Brouillon</option>
+          <option value="brouillon" ${cmd.etat==='brouillon'?'selected':''}>Officiel</option>
           <option value="envoye" ${cmd.etat==='envoye'?'selected':''}>Envoyé</option>
           <option value="recu" ${cmd.etat==='recu'?'selected':''}>Reçu partiel</option>
           <option value="cloture" ${cmd.etat==='cloture'?'selected':''}>Clôturé</option>
@@ -2262,7 +2262,7 @@ function exportCmdPDF(i){
   if(!D.commandes) D.commandes=[];
   const cmd=D.commandes[i], p=D.params;
   const fmtN=n=>Number(n||0).toLocaleString('fr-MA',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const etatL={brouillon:'Brouillon',envoye:'Envoyé au fournisseur',recu:'Reçu partiellement',cloture:'Clôturé'};
+  const etatL={brouillon:'Officiel',envoye:'Envoyé au fournisseur',recu:'Reçu partiellement',cloture:'Clôturé'};
   const etatC={brouillon:'#64748b',envoye:'#1F497D',recu:'#d97706',cloture:'#1E8449'};
   const lignesVides=Math.max(0,8-(cmd.lignes||[]).length);
   const items=(cmd.lignes||[]).map((l,idx)=>{
@@ -5485,7 +5485,7 @@ function renderPaiements() {
       <td style="color:var(--red);font-weight:700;font-family:var(--mono);">${fmt(reste)}</td>
       <td><span class="status ${stC[doc.statut]||'s-b'}">${stL[doc.statut]||'-'}</span></td>
       <td><select onchange="chgStatut(${ri},this.value)" style="font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:5px;">
-        <option value="brouillon" ${doc.statut==='brouillon'?'selected':''}>Brouillon</option>
+        <option value="brouillon" ${doc.statut==='brouillon'?'selected':''}>Officiel</option>
         <option value="envoyee" ${doc.statut==='envoyee'?'selected':''}>Envoyé</option>
         <option value="payee" ${doc.statut==='payee'?'selected':''}>Payé</option>
         <option value="retard" ${doc.statut==='retard'?'selected':''}>En retard</option>
@@ -6343,7 +6343,7 @@ async function exportWord(i) {
       P([T(`Client : ${doc.clientNom||''}`,18,'000000',true)],AlignmentType.RIGHT,{after:40}),
       doc.clientIce?P([T(`ICE : ${doc.clientIce}`,16,'666666')],AlignmentType.RIGHT,{after:40}):P([T('')]),
       ...(doc.chantierNom?[P([T(`Chantier : ${doc.chantierNom}`,16,'000000',true)],AlignmentType.RIGHT,{after:40})]:[]),
-      P([T(stL[doc.statut]||'',18,doc.statut==='payee'?'1E8449':doc.statut==='retard'?'9C0006':'1F497D',true)],AlignmentType.RIGHT,{after:0}),
+      P([T(doc.statut==='brouillon'?'':stL[doc.statut]||'',18,doc.statut==='payee'?'1E8449':doc.statut==='retard'?'9C0006':'1F497D',true)],AlignmentType.RIGHT,{after:0}),
     ],borders:nbs,width:{size:4600,type:WidthType.DXA},shading:{fill:WH,type:ShadingType.CLEAR}}),
   ]})]});
   const sep=P([new TextRun({text:'',size:4})],AlignmentType.LEFT,{before:120,after:120,border:{bottom:{style:BorderStyle.SINGLE,size:6,color:BES,space:1}}});
@@ -9041,7 +9041,7 @@ function htmlDocs(ch){
     <div class="card-hdr"><div class="card-title">Sorties de stock vers ce chantier (${sorties.length})</div><span style="font-size:11px;color:var(--muted);">Valeur (PMP) : <b class="ch-num" style="color:var(--txt);">${fmt(valS)} MAD HT</b></span></div>
     ${sorties.length?`<table><thead><tr><th>Date</th><th>N° BS</th><th>Produit</th><th>Qté</th><th>Valeur PMP</th><th>Détail saisi</th></tr></thead><tbody>
       ${sorties.map(s => `<tr><td>${dFr(s.date)}</td><td class="ch-num">${esc(s.bs||'-')}</td><td>${esc(s.produitDes||s.produitRef||'')}</td><td>${s.qty}</td><td class="ch-num">${fmt((Number(s.qty)||0)*prixSortieHT(s))}</td><td style="font-size:11px;">${esc(s.detail||'')}</td></tr>`).join('')}
-    </tbody></table>`:`<div class="ch-empty">Aucune sortie de stock trouvée.<br><span style="font-size:11px;">Une sortie est reconnue quand elle porte le nom exact du chantier (« ${esc(ch.nom)} »). Pour un autre nom : Prélèvements > Par chantier > « Lier à un chantier ».</span></div>`}
+    </tbody></table>`:`<div class="ch-empty">Aucune sortie de stock trouvée.<br><span style="font-size:11px;">Une sortie est reconnue quand elle porte le nom exact du chantier (« ${esc(ch.nom)} »). Pour un autre nom : Prélèvements > « Choisir les chantiers ».</span></div>`}
   </div>`;
 }
 
@@ -9888,7 +9888,7 @@ function finances(){
 
 const fmtM=n=>(Number(n)||0).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const dCourt=d=>{ if(!d) return ''; const p=String(d).split('-'); return p.length===3?p[2]+'/'+p[1]:d; };
-const STATUT={brouillon:['Brouillon','#EEF1F5','#3D4A5C'],envoye:['Envoyé','#E8EFF8','#1F3F66'],envoyee:['Envoyée','#E8EFF8','#1F3F66'],accepte:['Accepté','#E3F4EA','#1F6B45'],valide:['Validé','#E3F4EA','#1F6B45'],payee:['Payée','#E3F4EA','#1F6B45'],annule:['Annulé','#FDECEA','#8E2A1E'],refuse:['Refusé','#FDECEA','#8E2A1E']};
+const STATUT={brouillon:['Officiel','#E8EFF8','#1F3F66'],envoye:['Envoyé','#E8EFF8','#1F3F66'],envoyee:['Envoyée','#E8EFF8','#1F3F66'],accepte:['Accepté','#E3F4EA','#1F6B45'],valide:['Validé','#E3F4EA','#1F6B45'],payee:['Payée','#E3F4EA','#1F6B45'],annule:['Annulé','#FDECEA','#8E2A1E'],refuse:['Refusé','#FDECEA','#8E2A1E']};
 function avancementDe(ch){
   let s=null; try{ s=window.chSituation?window.chSituation(ch):null; }catch(e){}
   const auto=s?s.pctLiv:0;
@@ -9921,7 +9921,8 @@ function renderAccueil(){
     '<button onclick="accRuptures()"><span>Stock en rupture</span><b>'+pl(rupt.length,'article')+'</b><small>Voir la liste</small></button></section>';
   const six=[5,4,3,2,1,0].map(k=>{ const m=mois(k); return {nom:m.nom,v:somme(duMois('FACTURE',m.cle))}; }), mx=Math.max(1,...six.map(x=>x.v));
   const tache=(ic,t,st,v,fn)=>'<button class="acc-t" onclick="'+fn+'">'+trait(ic)+'<span><b>'+esc(t)+'</b><small>'+esc(st)+'</small></span><b>'+v+'</b></button>';
-  const taches=restes.slice(0,3).map(x=>tache('tresorerie','Encaisser '+(x.c.clientNom||x.c.nom||''),x.c.nom||'',dh(x.v),'accOuvrirCh('+Number(x.c.id)+')')).join('')+
+  const aLierN=window.nbSortiesALier?nbSortiesALier():0;
+  const taches=(aLierN?tache('chantiers','Choisir le chantier des sorties','Noms écrits sur les listes papier',aLierN,'sortiesALier()'):'')+restes.slice(0,3).map(x=>tache('tresorerie','Encaisser '+(x.c.clientNom||x.c.nom||''),x.c.nom||'',dh(x.v),'accOuvrirCh('+Number(x.c.id)+')')).join('')+
     (rupt.length?tache('stock','Commander les articles en rupture','Stock',rupt.length,'accRuptures()'):'')+
     (cmdO.length?tache('commandes','Suivre les commandes ouvertes','Commandes',cmdO.length,'accBons()'):'');
   h+='<div class="acc-g"><section class="acc-box"><div class="acc-box-h"><h2>Facturé par mois, en milliers de DH TTC</h2></div><div class="acc-ch">'+six.map(x=>'<div><b>'+(x.v?(x.v/1000).toLocaleString('fr-FR',{maximumFractionDigits:x.v<10000?1:0}):'0')+'</b><i style="height:'+Math.round(x.v/mx*135)+'px"></i>'+esc(x.nom)+'</div>').join('')+'</div></section>'+
@@ -10160,25 +10161,55 @@ const somme=L=>L.reduce((t,s)=>t+val(s),0);
 const parCle=(L,f)=>{ const g=new Map(); L.forEach(s=>{ const k=f(s); g.has(k)?g.get(k).push(s):g.set(k,[s]); }); return [...g].sort((a,b)=>(a[0]===SANS_P||a[0]===SANS_C)-(b[0]===SANS_P||b[0]===SANS_C)||a[0].localeCompare(b[0])); };
 const nbP=L=>L.length+' ligne'+(L.length>1?'s':'');
 // Nom de la liste papier : affiché avec le chantier ; « à lier » tant qu'aucun chantier de l'application n'est choisi
-const aLier=s=>!!s.nomListe&&!s.chantierId&&ou(s)===sorNormCh(s.nomListe)&&!(D.chantiers||[]).some(c=>sorNormCh(c.nom)===ou(s));
+// (son nom ne correspond à aucun chantier enregistré)
+const aLier=s=>s.destination!=='Atelier'&&!s.chantierId&&ou(s)!==SANS_C&&!(D.chantiers||[]).some(c=>sorNormCh(c.nom)===ou(s));
 const papier=R=>{ const N=[...new Set(R.filter(s=>s.nomListe&&!aLier(s)).map(s=>s.nomListe))]; return N.length?'<br><small style="font-weight:400;">Liste papier : '+N.map(h).join(', ')+'</small>':''; };
-function lierChantier(nom){
-  const k=sorNormCh(nom), L=tous().filter(s=>aLier(s)&&sorNormCh(s.nomListe)===k); if(!L.length) return;
+// Hiba écrit le nom de la liste papier ; Tarek choisit ici le chantier, une seule fois par nom (le lien est retenu).
+// « Chantier direct » : travail de Mr Hassan sans devis, le chantier est créé avec le nom de la liste.
+const DIRECT='Mr Hassan (chantiers directs)';
+const groupesALier=()=>parCle(tous().filter(aLier),ou).sort((a,b)=>somme(b[1])-somme(a[1]));
+const MOTS_VAGUES=new Set('FAUX CADRE CADRES VRAIE PORTE PORTES PLACARD PLACARDS VILLA VILLAS CUISINE MEUBLE MEUBLES MAISON SECOND WORK TEMOIN CHANTIER COMPLEMENT CLIENT PROJET APPARTEMENT HASSAN'.split(' '));
+const motsNom=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().split(/[^A-Z0-9]+/).filter(m=>m.length>3&&!MOTS_VAGUES.has(m));
+window.nbSortiesALier=()=>groupesALier().length;
+function majLier(){
+  const z=$('pv-lier'); if(!z) return; const n=groupesALier().length;
+  z.style.display=n?'flex':'none'; z.firstChild.textContent=n+(n>1?' noms de chantier écrits':' nom de chantier écrit')+' sur les listes papier à lier à un chantier';
+}
+window.sortiesALier=function(nom){
+  const k0=nom?sorNormCh(nom):'', G=groupesALier().filter(([k])=>!k0||k===k0);
+  if(!G.length){ notify('Toutes les sorties ont leur chantier','ok'); return; }
   const C=(D.chantiers||[]).filter(c=>c.nom&&!c.archive&&c.statut!=='termine').sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{numeric:true}));
+  const opt=c=>'<option value="'+h(c.id)+'">'+h(c.nom+(c.clientNom?' ('+c.clientNom+')':''))+'</option>', toutes=C.map(opt).join('');
   let ov=$('modal-lier'); if(ov) ov.remove();
   ov=document.createElement('div'); ov.className='modal-overlay open'; ov.id='modal-lier';
-  ov.innerHTML='<div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="li-t"><div class="modal-hdr"><div class="modal-title" id="li-t">Lier à un chantier</div><button class="modal-close" data-f aria-label="Fermer">&times;</button></div><div class="is-m" style="display:block;"><p style="margin:0 0 12px;">Liste papier : <b>'+h(L[0].nomListe)+'</b>, '+nbP(L)+'</p><div class="fg"><label for="li-c">Chantier dans l’application</label><select id="li-c"><option value="">Choisir un chantier</option>'+C.map(c=>'<option value="'+h(c.id)+'">'+h(c.nom+(c.clientNom?' ('+c.clientNom+')':''))+'</option>').join('')+'</select></div></div><div class="modal-foot"><button class="btn btn-outline" data-f>Annuler</button><button class="btn btn-primary" id="li-ok">Lier</button></div></div>';
+  ov.innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="li-t"><div class="modal-hdr"><div class="modal-title" id="li-t">Quel chantier pour ces sorties ?</div><button class="modal-close" data-f aria-label="Fermer">&times;</button></div><div class="is-m" style="display:block;max-height:62vh;overflow:auto;"><p style="margin:0 0 8px;">Choisis une seule fois par nom : la prochaine liste avec le même nom prendra ce chantier. Laisse vide si tu ne sais pas encore.</p>'+
+    G.map(([k,L],i)=>{ const m=motsNom(k), P=C.filter(c=>{ const t=motsNom(c.nom+' '+(c.clientNom||'')); return m.some(x=>t.includes(x)); }), d=L.map(s=>s.date||'').filter(Boolean).sort();
+      return '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:11px 0;border-top:1px solid #e9edf1;"><label for="li-'+i+'" style="flex:1 1 230px;min-width:0;"><b>'+h(k)+'</b><br><small style="color:var(--muted);font-weight:400;">'+nbP(L)+', '+fmt(somme(L))+' TTC, '+h([...new Set(L.map(qui))].slice(0,3).join(', '))+(d.length?', '+h(dFrS(d[0]))+(d[0]!==d[d.length-1]?' au '+h(dFrS(d[d.length-1])):''):'')+'</small></label>'+
+        '<select id="li-'+i+'" data-i="'+i+'" class="search-inp" style="flex:1 1 280px;min-width:0;max-width:100%;"><option value="">Pas encore choisi</option><option value="direct">Chantier direct de Mr Hassan (sans devis)</option>'+(P.length?'<optgroup label="Noms proches">'+P.map(opt).join('')+'</optgroup>':'')+'<optgroup label="Tous les chantiers">'+toutes+'</optgroup></select></div>'; }).join('')+
+    '</div><div class="modal-foot"><button class="btn btn-outline" data-f>Annuler</button><button class="btn btn-primary" id="li-ok">Enregistrer</button></div></div>';
   document.body.appendChild(ov);
   ov.onclick=e=>{
     if(e.target===ov||e.target.closest('[data-f]')){ ov.remove(); return; }
     if(e.target.id!=='li-ok') return;
-    const c=C.find(x=>String(x.id)===$('li-c').value); if(!c){ notify('Choisis un chantier','err'); return; }
-    // relire D.sorties : une synchronisation a pu passer pendant que la fenêtre était ouverte
-    const M=tous().filter(s=>aLier(s)&&sorNormCh(s.nomListe)===k);
-    M.forEach(s=>{ s.detail=s.personne!=null?c.nom:personneDe(s)+' — '+c.nom; s.chantierId=c.id; s.chantierNom=c.nom; });
-    save(); ov.remove(); rendre(); notify(nbP(M)+' : lié à '+c.nom,'ok');
+    let nb=0, id=Date.now();
+    ov.querySelectorAll('select[data-i]').forEach(x=>{
+      if(!x.value) return;
+      // relire D.sorties : une synchronisation a pu passer pendant que la fenêtre était ouverte
+      const k=G[+x.dataset.i][0], M=tous().filter(s=>aLier(s)&&ou(s)===k); if(!M.length) return;
+      let c;
+      if(x.value==='direct'){
+        c={id:id++,nom:chantierDe(M[0]).replace(/\s+/g,' ').trim(),clientNom:DIRECT,adresse:'',dateDebut:M.map(s=>s.date||'').filter(Boolean).sort()[0]||today(),statut:'en_cours',tel:'',notes:'Chantier direct, sans devis',devis:[],factures:[],livraisons:[],etats:{},couts:[]};
+        (D.chantiers=D.chantiers||[]).push(c);
+      } else c=(D.chantiers||[]).find(y=>String(y.id)===x.value);
+      if(!c) return;
+      M.forEach(s=>{ if(!s.nomListe) s.nomListe=chantierDe(s); s.detail=s.personne!=null?c.nom:personneDe(s)+' — '+c.nom; s.chantierId=c.id; s.chantierNom=c.nom; });
+      nb++;
+    });
+    if(!nb){ notify('Choisis au moins un chantier','err'); return; }
+    save(); ov.remove(); rendre(); majLier(); renderSorties(); renderDashboard(); if($('pg-chantiers')&&$('pg-chantiers').classList.contains('active')) renderChantiers();
+    notify(nb+(nb>1?' noms liés':' nom lié'),'ok');
   };
-}
+};
 // groupe principal -> sous-groupes -> bois / quincaillerie / outillage -> articles cumulés par jour
 function corpsGroupe(L,prix){
   const f=vue==='personne'?ou:qui;
@@ -10194,7 +10225,7 @@ function choix(id,L,f,titre){
 }
 function squelette(){
   if($('pv-corps')) return;
-  $('pg-prelevements').insertAdjacentHTML('afterbegin','<div class="tab-bar" id="pv-tabs">'+Object.keys(ONGLETS).map(k=>'<div class="tab" role="button" tabindex="0" data-v="'+k+'">'+ONGLETS[k]+'</div>').join('')+'</div>');
+  $('pg-prelevements').insertAdjacentHTML('afterbegin','<div class="tab-bar" id="pv-tabs">'+Object.keys(ONGLETS).map(k=>'<div class="tab" role="button" tabindex="0" data-v="'+k+'">'+ONGLETS[k]+'</div>').join('')+'</div><div id="pv-lier" style="display:none;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;padding:11px 16px;background:#fff;border:1px solid var(--border);border-radius:8px;"><span style="flex:1 1 240px;"></span><button type="button" class="btn btn-primary btn-sm" onclick="sortiesALier()">Choisir les chantiers</button></div>');
   $('pg-prelevements').insertAdjacentHTML('beforeend','<div class="tab-pane" id="pv-pers"><div class="pv-f" style="margin-top:16px;"><label>Du<input type="date" class="search-inp" id="pv-du"></label><label>Au<input type="date" class="search-inp" id="pv-au"></label><label>Personne<select class="search-inp" id="pv-p"></select></label><label>Chantier<select class="search-inp" id="pv-c"></select></label><label>Article ou N° de bon<input type="search" class="search-inp" id="pv-q" placeholder="Chercher"></label><button type="button" class="btn btn-outline btn-sm" id="pv-raz">Tout afficher</button><button type="button" class="btn btn-outline btn-sm" id="pv-imp">Imprimer</button><button type="button" class="btn btn-primary btn-sm" id="pv-new">+ Sortie</button></div>'+
     '<div class="pv-t" id="pv-tot"></div><div id="pv-corps"></div></div>');
   $('pv-imp').onclick=()=>choisirImpression(''); $('pv-new').onclick=()=>nouveauPrelevement();
@@ -10207,7 +10238,7 @@ function squelette(){
   $('pv-corps').addEventListener('click',e=>{
     const b=e.target.closest('button[data-a]'); if(!b) return;
     e.preventDefault();
-    if(b.dataset.a==='lier'){ lierChantier(b.dataset.k); return; }
+    if(b.dataset.a==='lier'){ sortiesALier(b.dataset.k); return; }
     if(b.dataset.a==='impr'){ choisirImpression(b.dataset.k); return; }
     const i=D.sorties.findIndex(s=>String(s.id)===b.dataset.id&&String(s.produitRef)===b.dataset.r); if(i<0) return;
     mode=false; b.dataset.a==='mod'?openSortieEditModal(i):delSortie(i);
@@ -10232,7 +10263,7 @@ function rendre(){
 window.renderPrelevements=rendre;
 // personne : nom à afficher seul (onglet « Par personne »), '' = tout le monde
 window.ongletPrelevements=function(o,personne){
-  squelette(); onglet=o;
+  squelette(); onglet=o; majLier();
   document.querySelectorAll('#pv-tabs .tab').forEach(t=>t.classList.toggle('active',t.dataset.v===o));
   $('pv-pers').classList.toggle('active',o==='personne'); $('stp-sorties').classList.toggle('active',o!=='personne');
   if(o==='personne'){
@@ -10376,7 +10407,7 @@ const _n=window.nav; window.nav=function(page){ const r=_n.apply(this,arguments)
   return r; };
 })();
 </script>
-<script src="../bes-noms.js?v=20261226b"></script>
+<script src="../bes-noms.js?v=20261230"></script>
 <script src="../bes-outillage.js"></script>
 <script>
 /* Sorties : « Pris par » se choisit dans la liste des personnes (../bes-noms.js) */
