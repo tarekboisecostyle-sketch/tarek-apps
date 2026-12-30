@@ -9,6 +9,8 @@
   var SK = 'sb-' + REF + '-auth-token'; // même clé que supabase-js : la session sert à toutes les apps
   var LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
 
+  // Liste de prix gardée par bes-catalogue.js : effacée dès qu'il n'y a plus de session
+  function oublierPrix() { try { localStorage.removeItem('bes_prix_cache'); } catch (e) {} }
   function stored() {
     try { var s = JSON.parse(localStorage.getItem(SK) || 'null'); return s && s.refresh_token ? s : null; }
     catch (e) { return null; }
@@ -42,6 +44,7 @@
       if (a.data !== false) return true;
       return c.rpc('bes_stock_lire').then(function (s) {
         if (s.error) return c.auth.signOut({ scope: 'local' }).then(function () { throw new Error('Ce compte n’a accès à aucune application BES.'); });
+        oublierPrix();
         var session = localStorage.getItem(SK);
         if (session) { localStorage.setItem('bes-stock-auth', session); localStorage.removeItem(SK); }
         location.replace(SRC.replace(/[^\/]*$/, '') + 'bes-stock/');
@@ -59,7 +62,7 @@
     },
     logout: function () {
       return getClient().then(function (c) { return c.auth.signOut(); })
-        .catch(function () {}).then(function () { try { localStorage.removeItem(SK); } catch (e) {} location.reload(); });
+        .catch(function () {}).then(function () { oublierPrix(); try { localStorage.removeItem(SK); } catch (e) {} location.reload(); });
     }
   };
 
@@ -82,8 +85,9 @@
   }
 
   // ---- pas de session : on arrête l'application et on affiche la connexion ----
+  oublierPrix();
   try { window.stop(); } catch (e) {}
-  var NOMS = { 'bes-facturepro': 'FacturePro', 'bes-caisse': 'Caisse', 'releve': 'Relevé de chantier', 'zwaq': 'Zwaq Deco', 'bes-fiches-atelier': 'Fiches atelier', 'bes-vectorizer': 'BES Vectorizer' };
+  var NOMS = { 'bes-facturepro': 'FacturePro', 'bes-caisse': 'Caisse', 'bes-prix': 'Prix BES', 'releve': 'Relevé de chantier', 'zwaq': 'Zwaq Deco', 'bes-fiches-atelier': 'Fiches atelier', 'bes-vectorizer': 'BES Vectorizer' };
   var parts = location.pathname.split('/').filter(Boolean), titre = 'BES';
   for (var i = parts.length - 1; i >= 0; i--) if (NOMS[parts[i]]) { titre = NOMS[parts[i]]; break; }
   document.documentElement.innerHTML =

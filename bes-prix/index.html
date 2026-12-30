@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><script src="../bes-auth.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prix BES</title>
+<meta name="theme-color" content="#2F4A3C">
+<meta name="apple-mobile-web-app-title" content="Prix BES">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--cat-b:#E7ECE6;--cat-f:#F7F8F4;--cat-t:#1D2621;--cat-m:#55645B;--cat-l:#CBD4CC;--cat-a:#2F4A3C;--cat-af:#F7F8F4}
+@media (prefers-color-scheme:dark){:root{--cat-b:#131916;--cat-f:#1D2520;--cat-t:#E9EEE8;--cat-m:#9DAEA3;--cat-l:#2E3A33;--cat-a:#7FAF92;--cat-af:#131916;--cat-w:#F0C27A;--cat-wf:#3A2F1F;--cat-r:#F2877D}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cat-b);color:var(--cat-t);font:16px/1.4 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 12px 64px}
+h1{font-size:20px;margin:4px 0 0}
+</style>
+</head>
+<body>
+<main><h1>Prix BES</h1><div id="liste"></div></main>
+<script src="../bes-catalogue.js"></script>
+<script>
+BESCatalogue.monter(document.getElementById('liste'));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) BESCatalogue.charger(); });
+window.addEventListener('online', () => BESCatalogue.charger());
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

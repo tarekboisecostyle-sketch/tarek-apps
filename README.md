@@ -6,6 +6,8 @@ Toutes les applications de Tarek réunies en un seul endroit (BES, Zwaq Deco, PO
 | Dossier | Application |
 |---|---|
 | `bes-facturepro/` | BES FacturePro (devis, factures, stock, prélèvements, chantiers ; comptes utilisateurs dans Paramètres via `supabase/functions/bes-utilisateurs`, déployée sans verify_jwt car elle vérifie elle-même la session et `bes_admin()`) |
+| `bes-prix/` | Prix BES — liste des prix de vente pour le téléphone (à installer sur l’écran d’accueil), table Supabase `bes_catalogue` |
+| `bes-catalogue.js` | Liste des prix (recherche, ajout, modification, choix d’un produit), partagée par `bes-prix/` et `bes-facturepro/` |
 | `bes-stock/` | Page Stock seule pour l’assistante (accès limité, sans prix ni documents) |
 | `bes-feuilles/` | Calcul feuilles — dimensions des morceaux vers quantité de feuilles à saisir + plan de coupe (sans compte ni données) |
 | `bes-noms.js` | Liste des personnes à choisir (évite deux écritures du même nom), partagée par `bes-facturepro/` et `bes-stock/` |

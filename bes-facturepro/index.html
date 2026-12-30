@@ -375,6 +375,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
     <div class="nav-item active" onclick="nav('dashboard',this)">📊 Tableau de bord</div>
     <div class="nav-item" onclick="nav('factures',this)">📄 Factures &amp; Devis</div>
     <div class="nav-sec">Gestion</div>
+    <div class="nav-item" onclick="nav('catalogue',this)">Prix et catalogue</div>
     <div class="nav-item" onclick="nav('clients',this)">👥 Clients</div>
     <div class="nav-item" onclick="nav('fournisseurs',this)">🏭 Fournisseurs</div>
     <div class="nav-item" onclick="nav('stock',this)">📦 Stock</div>
@@ -621,6 +622,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
         </div>
       </div>
     </div>
+    <div class="page" id="pg-catalogue"><div id="cat-zone"></div></div>
     <div class="page" id="pg-outillage"><div id="ot-zone"></div></div>
     <div class="page" id="pg-stock">
       <div class="stats-grid" id="stock-stats"></div>
@@ -993,7 +995,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
   <div class="divider"></div>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
     <div style="font-size:12px;font-weight:700;">Articles BES (7 colonnes)</div>
-    <button class="btn btn-outline btn-sm" onclick="addDocRow()">+ Ligne</button>
+    <div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="docDuCatalogue()">Liste des prix</button><button class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="addDocRow()">+ Ligne</button></div>
   </div>
   <div style="overflow-x:auto;">
     <table class="bes-tbl">
@@ -2467,7 +2469,7 @@ function renderDocRows() {
   document.getElementById('doc-rows').innerHTML = docRows.map((r,i) =>
     `<tr>
       <td class="tc" style="font-size:10px;color:var(--muted);">${i+1}</td>
-      <td><input value="${r.des||''}" placeholder="Désignation" oninput="docRows[${i}].des=this.value" style="width:100%;font-size:12px;padding:5px 7px;border:1px solid #c8d5e5;border-radius:4px;min-height:32px;"></td>
+      <td><input value="${escSor(r.des||'')}" placeholder="Désignation" oninput="docRows[${i}].des=this.value" style="width:100%;font-size:12px;padding:5px 7px;border:1px solid #c8d5e5;border-radius:4px;min-height:32px;"></td>
       <td><input value="${r.dim||''}" placeholder="280×104 cm" style="font-size:11px;width:100%;padding:5px 7px;border:1px solid #c8d5e5;border-radius:4px;min-height:32px;" oninput="docRows[${i}].dim=this.value"></td>
       <td class="tc"><select style="width:100%;" onchange="docRows[${i}].unite=this.value;calcDoc();">
         <option ${(r.unite||'u')==='u'?'selected':''}>u</option>
@@ -7396,10 +7398,10 @@ let stockAttente = null;
 function attendreStock(){
   clearTimeout(stockAttente);
   stockAttente = setTimeout(async ()=>{
-    if(document.querySelector('.modal-overlay.open')){ attendreStock(); return; }
+    if(document.querySelector('.modal-overlay.open,dialog[open]')){ attendreStock(); return; }
     const { data, error } = await sbc.from('bes_state').select('json, updated_at').eq('id','main').single();
     if(error){ attendreStock(); return; }
-    if(document.querySelector('.modal-overlay.open')){ attendreStock(); return; }
+    if(document.querySelector('.modal-overlay.open,dialog[open]')){ attendreStock(); return; }
     if(+data.updated_at !== +D._cloudUpdatedAt) applyRemoteJson(data.json, +data.updated_at);
   }, 3000);
 }
@@ -9786,9 +9788,9 @@ function docSyncClients(){
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const navEl=p=>Array.from(document.querySelectorAll('.nav-item')).find(el=>(el.getAttribute('onclick')||'').includes("nav('"+p+"'"));
 const go=p=>nav(p,navEl(p));
-const LABELS={dashboard:'Accueil',factures:'Devis et factures',chantiers:'Chantiers',clients:'Clients',stock:'Stock',prelevements:'Prélèvements',outillage:'Outillage',commandes:'Achats et commandes',tresorerie:'Trésorerie',fournisseurs:'Fournisseurs',historique:'Historique',import:'Import et export',parametres:'Paramètres'};
-const GROUPES=[['',['dashboard']],['Ventes',['factures','clients','chantiers','tresorerie']],['Stock et achats',['stock','prelevements','outillage','commandes','fournisseurs']],['Réglages',['historique','import','parametres']]];
-const TRAITS={dashboard:'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',factures:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7',clients:'M4 20v-2c0-3 2-4 5-4s5 1 5 4v2M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M15 4.5a3.5 3.5 0 0 1 0 6.5M17 14.5c2 .5 3 1.5 3 3.5v2',chantiers:'M3 21h18M5 21V9l7-5 7 5v12M9 21v-7h6v7',tresorerie:'M3 7h18v12H3zM3 11h18M7 15h4',stock:'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',outillage:'M14.5 6a4 4 0 0 1 5-3l-2.5 2.5 1.5 1.5L21 4.5a4 4 0 0 1-5 5L8 17.5a2.1 2.1 0 0 1-3-3z',prelevements:'M12 14V3M8 7l4-4 4 4M4 12v8h16v-8',commandes:'M5 4h14v17l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h6',fournisseurs:'M3 6h11v11H3zM14 10h4l3 3v4h-7M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4',historique:'M12 21a9 9 0 1 0-9-9M3 7v5h5M12 8v5l3 2',import:'M8 4v14M4 14l4 4 4-4M16 20V6M12 10l4-4 4 4',parametres:'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M10 15v4',menu:'M4 6h16M4 12h16M4 18h16'};
+const LABELS={dashboard:'Accueil',factures:'Devis et factures',catalogue:'Prix et catalogue',chantiers:'Chantiers',clients:'Clients',stock:'Stock',prelevements:'Prélèvements',outillage:'Outillage',commandes:'Achats et commandes',tresorerie:'Trésorerie',fournisseurs:'Fournisseurs',historique:'Historique',import:'Import et export',parametres:'Paramètres'};
+const GROUPES=[['',['dashboard']],['Ventes',['factures','catalogue','clients','chantiers','tresorerie']],['Stock et achats',['stock','prelevements','outillage','commandes','fournisseurs']],['Réglages',['historique','import','parametres']]];
+const TRAITS={dashboard:'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',factures:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7',catalogue:'M4 4h8l8.5 8.5-8 8L4 12zM8 8h.01',clients:'M4 20v-2c0-3 2-4 5-4s5 1 5 4v2M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M15 4.5a3.5 3.5 0 0 1 0 6.5M17 14.5c2 .5 3 1.5 3 3.5v2',chantiers:'M3 21h18M5 21V9l7-5 7 5v12M9 21v-7h6v7',tresorerie:'M3 7h18v12H3zM3 11h18M7 15h4',stock:'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',outillage:'M14.5 6a4 4 0 0 1 5-3l-2.5 2.5 1.5 1.5L21 4.5a4 4 0 0 1-5 5L8 17.5a2.1 2.1 0 0 1-3-3z',prelevements:'M12 14V3M8 7l4-4 4 4M4 12v8h16v-8',commandes:'M5 4h14v17l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h6',fournisseurs:'M3 6h11v11H3zM14 10h4l3 3v4h-7M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4',historique:'M12 21a9 9 0 1 0-9-9M3 7v5h5M12 8v5l3 2',import:'M8 4v14M4 14l4 4 4-4M16 20V6M12 10l4-4 4 4',parametres:'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M10 15v4',menu:'M4 6h16M4 12h16M4 18h16'};
 const trait=k=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="'+TRAITS[k]+'"></path></svg>';
 const menuOuvert=v=>document.body.classList.toggle('menu-ouvert',v);
 
@@ -10389,6 +10391,48 @@ async function rpc(nom,args){
 const _n=window.nav; window.nav=function(page){ const r=_n.apply(this,arguments);
   if(page==='outillage'){ document.getElementById('ptitle').textContent='Outillage'; document.getElementById('tbar').innerHTML=''; BESOutillage.monter(document.getElementById('ot-zone'),rpc,(t,err)=>notify(t,err?'err':'ok')); }
   return r; };
+})();
+</script>
+<style>
+#pg-catalogue{--cat-b:var(--bg);} .content:has(#pg-catalogue.active){padding-top:0;}
+.prix-btn{flex:none;border:1px solid #c9d0d8;background:#fff;color:var(--txt);border-radius:8px;min-height:38px;padding:0 12px;font:600 14px var(--font);cursor:pointer;} .prix-btn:hover{background:#f4f6f8;}
+body:has(#pg-catalogue.active) .prix-btn{display:none;}
+.dr-note div{position:sticky;left:10px;max-width:min(100%,calc(96vw - 70px));}
+.bes-tbl tr.dr-note td{font-size:13px;color:#7a4300;background:#fff3dc !important;}
+</style>
+<script src="../bes-catalogue.js"></script>
+<script>
+/* PRIX ET CATALOGUE — liste des prix (écran partagé avec bes-prix : ../bes-catalogue.js), table bes_catalogue.
+   Le bouton « Prix » de la barre du haut ouvre la liste en un clic depuis toutes les pages. */
+(function(){
+const _n=window.nav; window.nav=function(page){ const r=_n.apply(this,arguments);
+  if(page==='catalogue'){ document.getElementById('ptitle').textContent='Prix et catalogue'; document.getElementById('tbar').innerHTML=''; BESCatalogue.monter(document.getElementById('cat-zone')); }
+  return r; };
+const b=document.createElement('button'); b.type='button'; b.className='prix-btn'; b.textContent='Prix'; b.title='Liste des prix';
+b.onclick=()=>nav('catalogue',document.querySelector('.nav-item[onclick*="catalogue"]'));
+document.getElementById('ptitle').after(b);
+
+// Devis et factures : produit choisi → désignation, unité, PU HT. La remarque reste à l'écran, jamais dans le document enregistré.
+const notes=new WeakMap();
+window.docDuCatalogue=function(){
+  BESCatalogue.choisir(p=>{
+    // Même taux que calcDoc()
+    const tva=parseFloat(document.getElementById('d-tva').value)||20;
+    const pu=p.base==='TTC'?Math.round(p.prix_min/(1+tva/100)*100)/100:+p.prix_min, N=[];
+    if(!p.base) N.push('HT ou TTC à confirmer : le prix de la liste est mis tel quel dans le P.U HT.');
+    if(p.base==='TTC') N.push('Prix TTC de la liste ('+BESCatalogue.prix(p)+') converti en HT avec TVA '+tva+' %.');
+    if(p.prix_max!=null) N.push('Fourchette : '+BESCatalogue.prix(p)+(p.base?' '+p.base:'')+'. Le minimum est mis, change le P.U si besoin.');
+    const vide=r=>!(r.des||'').trim()&&!(r.dim||'').trim()&&!r.pu;
+    let r=docRows.find(vide); if(!r){ r={des:'',dim:'',unite:'u',q:1,pu:0}; docRows.push(r); }
+    r.des=p.nom; r.unite=p.unite; r.pu=pu;
+    if(N.length) notes.set(r,N.join(' ')); else notes.delete(r);
+    renderDocRows();
+  });
+};
+const _r=window.renderDocRows; window.renderDocRows=function(){ const x=_r.apply(this,arguments);
+  const T=[...document.getElementById('doc-rows').children];
+  docRows.forEach((r,i)=>{ const t=notes.get(r); if(t&&T[i]) T[i].insertAdjacentHTML('afterend','<tr class="dr-note"><td colspan="8"><div>'+escSor(t)+'</div></td></tr>'); });
+  return x; };
 })();
 </script>
 <script>
