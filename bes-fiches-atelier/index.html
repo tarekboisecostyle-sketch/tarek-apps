@@ -152,7 +152,7 @@ table.debit td.fin{font:400 12px var(--f-mono);color:var(--muted);text-align:rig
 .filebtn{position:relative;overflow:hidden}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .sheets{display:grid;gap:22px;margin-top:14px}
-.sheet{container-type:inline-size;background:var(--paper);color:var(--ink);aspect-ratio:297/210;width:100%;box-shadow:0 1px 0 var(--line),0 8px 24px rgba(0,0,0,.12);display:grid;grid-template-rows:auto 1fr auto;padding:2.2cqw 2.4cqw 1.6cqw;gap:1.2cqw;overflow:hidden}
+.sheet{container-type:inline-size;background:var(--paper);color:var(--ink);aspect-ratio:297/210;width:100%;box-shadow:0 1px 0 var(--line),0 8px 24px rgba(0,0,0,.12);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;padding:2.36% 2.36% 1.68%;gap:1.2cqw;overflow:hidden}
 .sheet[dir=rtl]{font-family:var(--f-ar)}
 .sh-title{display:flex;justify-content:space-between;align-items:baseline;border-bottom:.25cqw solid var(--ink);padding-bottom:.6cqw}
 .sh-title b{font:700 2.6cqw var(--f-display);letter-spacing:.02em}
@@ -160,16 +160,15 @@ table.debit td.fin{font:400 12px var(--f-mono);color:var(--muted);text-align:rig
 .sh-title small{display:block;font-size:1.25cqw;color:var(--ink-soft);font-weight:400}
 .sh-title .pg{font:600 1.4cqw var(--f-mono)}
 .sh-body{min-height:0;display:grid;gap:1.6cqw}
-.p1{grid-template-columns:minmax(0,2.7fr) minmax(0,1fr)}
+.p1{grid-template-columns:minmax(0,2.7fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .p1 aside{display:grid;grid-template-rows:auto auto auto;gap:1.2cqw;align-content:start;font-size:1.2cqw}
 .photo{border:.12cqw solid var(--ink);aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden}
-.photo img{width:100%;height:100%;object-fit:cover}
+.photo img{width:calc(100% - .3cqw);height:calc(100% - .3cqw);object-fit:cover}
 .photo svg{width:88%;height:auto}
 .photo img.s3{object-fit:contain}
 .m3{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,2fr);gap:1.4cqw;align-items:start;min-height:0}
-.snap .inset{position:absolute;left:1.2%;top:1.6%;width:29%;aspect-ratio:4/3;border:.1cqw solid #8a8a8a;background:#fff}
-.snap .inset img{position:static;width:100%;height:100%;object-fit:contain}
-.snap .inset span{position:absolute;left:0;right:0;bottom:-1.5cqw;font-size:.95cqw;color:#444;text-align:center}
+.m3 .mg{display:grid;gap:1cqw}
+.m3 .monte .snap{width:78%}
 .p3d{display:grid;min-height:0}
 .p3d .snap{aspect-ratio:auto;height:100%;min-height:0}
 .m3 .ptab td{padding-top:.25cqw;padding-bottom:.25cqw}
@@ -177,7 +176,7 @@ table.debit td.fin{font:400 12px var(--f-mono);color:var(--muted);text-align:rig
 .m3 figcaption{font-size:1.15cqw;line-height:1.3}
 .m3 figcaption .ar{display:block;font-size:1.35cqw}
 .snap{position:relative;aspect-ratio:4/3;border:.12cqw solid var(--ink);background:#fff}
-.snap img,.snap svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.snap img,.snap svg{position:absolute;left:.15cqw;top:.15cqw;width:calc(100% - .3cqw);height:calc(100% - .3cqw);object-fit:contain}
 .snap .wait{position:absolute;inset:0;display:grid;place-items:center;color:#777;font-size:1.2cqw}
 .m3 .box{margin-top:0}
 .box{border:.12cqw solid var(--ink);padding:.8cqw 1cqw}
@@ -188,8 +187,8 @@ table.debit td.fin{font:400 12px var(--f-mono);color:var(--muted);text-align:rig
 .box li b{font-family:var(--f-mono)}
 .leg{display:flex;align-items:center;gap:.8cqw}
 .leg i{display:inline-block;width:3cqw;border-top:.45cqw solid var(--ink)}
-.ov svg{width:100%;height:auto;max-height:100%}
-.ov{display:grid;align-items:center;min-height:0}
+.ov svg{width:100%;height:100%;min-height:0}
+.ov{display:grid;grid-template-rows:minmax(0,1fr);min-height:0}
 .pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1cqw;min-height:0}
 .pcard{border:.12cqw solid var(--ink);min-height:0;display:grid}
 .pcard svg{width:100%;height:100%}
@@ -1121,7 +1120,8 @@ const bub=(x,y,n)=>{const t=String(n??'');if(t.length<=2)return `<g class="bub">
 
 function overview(r,W,lang=LANG){
   const {L,H,P,socle:sc}=S,e=R.ep,g=r.g,G=120,m={l:62,r:44,t:44,b:74};
-  const s=(W-m.l-m.r-2*G-e*0)/(2*L+P+e);
+  /* meuble haut et étroit (colonne) : dessin limité en hauteur, sinon les cotes sont illisibles sur la feuille */
+  let s=(W-m.l-m.r-2*G)/(2*L+P+e);const sMax=(780-m.t-m.b)/H;if(s>sMax){s=sMax;W=m.l+m.r+2*G+(2*L+P+e)*s;}
   const h=H*s+m.t+m.b, oA=m.l, oB=oA+L*s+G, oC=oB+L*s+G+e*s;
   const X=(o,x)=>o+x*s, Y=y=>m.t+(H-y)*s;
   const R_=(o,x,y,w,hh,c='p')=>`<rect class="${c}" x="${X(o,x)}" y="${Y(y+hh)}" width="${Math.max(w*s,.5)}" height="${Math.max(hh*s,.5)}"/>`;
@@ -1407,6 +1407,13 @@ function cartouche(pg,tot,prod,q){
 }
 function title(k,sub){return `<div class="sh-title"><div><b>${lb(k)}</b><small>${esc(sub)}</small></div></div>`;}
 
+/* une liste trop longue est réduite pour tenir au-dessus du cartouche (écran et impression ont les mêmes proportions) */
+function fitSheets(){document.querySelectorAll('#sheets .sheet').forEach(s=>{const b=s.querySelector('.sh-body'),k=s.lastElementChild;if(!b||!b.getBoundingClientRect().height)return;
+  const cols=b.matches('.p1')?[b.querySelector('aside')]:b.matches('.m3')?[...b.children]:b.matches('.p3d')?[]:[b.firstElementChild&&b.children.length===1?b.firstElementChild:b];
+  cols.forEach(t=>{if(!t)return;t.style.zoom='';const kids=t.matches('.ptab')?[t]:[...t.children],lim=k.getBoundingClientRect().top-s.getBoundingClientRect().width*.008,
+    bas=()=>Math.max(0,...kids.map(e=>e.getBoundingClientRect().bottom));
+    for(let z=.98;z>=.4&&bas()>lim;z-=.02)t.style.zoom=z.toFixed(2);});});}
+window.addEventListener('beforeprint',fitSheets);
 function renderSheets(){
   $('#withVuesWrap').hidden=!KIT;
   if(KIT)return renderSheetsKit();
@@ -1451,7 +1458,7 @@ function renderSheets(){
       </div>`});
   }
   const tot=pages.length;
-  $('#sheets').innerHTML=pages.map((p,i)=>`<div class="sheet" dir="${p.avis?'ltr':dir}">${p.avis?`<div class="sh-title"><div><b>Votre avis sur la fiche · <span class="ar">رأيكم في ورقة الورشة</span></b><small>${p.sub}</small></div></div>`:title(p.k,p.sub||sub)}${p.body}${cartouche(i+1,tot)}</div>`).join('');
+  $('#sheets').innerHTML=pages.map((p,i)=>`<div class="sheet" dir="${p.avis?'ltr':dir}">${p.avis?`<div class="sh-title"><div><b>Votre avis sur la fiche · <span class="ar">رأيكم في ورقة الورشة</span></b><small>${p.sub}</small></div></div>`:title(p.k,p.sub||sub)}${p.body}${cartouche(i+1,tot)}</div>`).join('');fitSheets();
 }
 
 /* ---------- saisie en étapes : placard / dressing (ordre type Shark Cutter) ---------- */
@@ -1819,7 +1826,7 @@ function renderSheetsKit(){
       <div class="box"><h4>${lb('debit')} · ${esc(M.rep)}</h4><table class="ptab" style="font-size:1cqw">${rm.list.map(p=>`<tr><td><span class="rp">${p.n}</span></td><td>${lb(p.key)}</td><td class="n" style="font-size:1.1cqw">${p.qty*M.q}</td><td class="n" style="font-size:1.1cqw">${fmt(p.Lc)}×${fmt(p.Wc)}</td></tr>`).join('')}</table></div></aside></div>`});});
   if($('#with3d').checked)res.filter(rm=>!rm.panel&&!rm.vide).forEach(rm=>{const M=rm.m;pages.push({k:'mont',sub:`${M.rep} · ${fmt(M.L)} × ${fmt(M.H)} × ${fmt(M.P)} mm${M.q>1?' · ×'+M.q:''}`,body:montBody(rm,M.rep,M.q)});});
   const tot=pages.length,prod=`${lb(cuis?'cuisine':'meuble','fr')} (${res.length})`;
-  $('#sheets').innerHTML=pages.map((p,i)=>`<div class="sheet" dir="${dir}">${title(p.k,p.sub)}${p.body}${cartouche(i+1,tot,prod,1)}</div>`).join('');
+  $('#sheets').innerHTML=pages.map((p,i)=>`<div class="sheet" dir="${dir}">${title(p.k,p.sub)}${p.body}${cartouche(i+1,tot,prod,1)}</div>`).join('');fitSheets();
 }
 $('#convKit').addEventListener('click',()=>{if(KIT)return;read();
   const m=mkMod('placard',{rep:S.produit&&S.produit.length<=8?S.produit:'P1',L:S.L,H:S.H,P:S.P,base:S.base,socle:S.socle,plinthe:S.plinthe,q:S.q,fix:S.fix,doors:S.doors,nc:S.nc,comps:S.comps});
@@ -2543,9 +2550,9 @@ function montBody(rm,rep,q){
   const wait=SNAP.failed?'3D indisponible (pas d\'internet au premier chargement)':'…';
   const lab=c=>c.labels.length?`<svg viewBox="0 0 ${c.W} ${c.H}">${c.labels.map(l=>`<g><circle cx="${l.x}" cy="${l.y}" r="17" fill="#fff" stroke="#121212" stroke-width="2.2"/><text x="${l.x}" y="${l.y+6}" text-anchor="middle" font-size="17" font-weight="700" font-family="IBM Plex Mono,monospace" fill="#121212">${esc(l.t)}</text></g>`).join('')}</svg>`:'';
   const rows=rm.list.filter(p=>!isFront(p)).map(p=>`<tr><td><span class="rp">${p.n}</span></td><td>${lb(p.key)}</td><td class="n" style="font-size:1.1cqw">${p.qty*q}</td><td class="n" style="font-size:1.1cqw">${fmt(p.Lc)}×${fmt(p.Wc)}</td></tr>`).join('');
-  return `<div class="sh-body m3"><div class="box"><h4>${lb('debit')}${rep?' · '+esc(rep):''}</h4><table class="ptab" style="font-size:1cqw">${rows}</table></div>
-    <figure><div class="snap">${b&&b.src?`<img src="${b.src}" alt="">${lab(b)}`:`<div class="wait">${wait}</div>`}${a&&a.src?`<div class="inset"><img src="${a.src}" alt=""></div>`:''}</div>
-    <figcaption>${cap('v3e')}<br><small>${LANG==='fr'?'En haut à gauche : ':LANG==='ar'?'فوق على اليسار: ':'فوق على اليسار · en haut à gauche : '}${cap('v3a')}</small></figcaption></figure></div>`;}
+  return `<div class="sh-body m3"><div class="mg"><div class="box"><h4>${lb('debit')}${rep?' · '+esc(rep):''}</h4><table class="ptab" style="font-size:1cqw">${rows}</table></div>${a&&a.src?`<figure class="monte"><div class="snap"><img src="${a.src}" alt=""></div><figcaption>${cap('v3a')}</figcaption></figure>`:''}</div>
+    <figure><div class="snap">${b&&b.src?`<img src="${b.src}" alt="">${lab(b)}`:`<div class="wait">${wait}</div>`}</div>
+    <figcaption>${cap('v3e')}</figcaption></figure></div>`;}
 /* page « Vue 3D du projet » (cuisine, ensemble) */
 function projBody(res){const c=snapGet(snapSetsAll(res),{fac:'show'});
   return `<div class="sh-body p3d"><div class="snap">${c&&c.src?`<img src="${c.src}" alt="">`:`<div class="wait">${SNAP.failed?'3D indisponible':'…'}</div>`}</div></div>`;}
