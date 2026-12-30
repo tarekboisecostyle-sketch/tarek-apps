@@ -1,9 +1,10 @@
 // Données du catalogue ZWAQ DECO. Pour ajouter un produit : copier un bloc et changer les valeurs, ajouter l'image dans img/.
+// zone: "maroc" = le colis passe chez le livreur (40 × 50 cm max). Sans zone = Marrakech seulement.
 // Pas de coût de revient ici (site public). Prix = prix de vente TTC validés dans les fiches de données.
 window.ZWAQ = {
   // Numéro WhatsApp au format international sans + ni espaces (ex. 212612345678). Vide = WhatsApp demande de choisir le contact.
   whatsapp: "212708246243",
-  livraison: "Livraison partout au Maroc : 30 DH par défaut (à confirmer à la commande).",
+  livraison: "Livraison à Marrakech pour tous les produits. Livraison partout au Maroc seulement pour les produits marqués « Livraison Maroc ». Frais : 30 DH par défaut (à confirmer à la commande).",
   produits: [
     {
       id: "frame", nom: "ZWAQ FRAME", categorie: "Étagères murales",
@@ -20,7 +21,7 @@ window.ZWAQ = {
       variantes: [{ ref: "LINE", label: "2 modules", prix: { Blanc: 499, Noyer: 549 } }]
     },
     {
-      id: "honey", nom: "Honey x3", categorie: "Étagères murales",
+      id: "honey", zone: "maroc", nom: "Honey x3", categorie: "Étagères murales",
       desc: "Trois modules en nid d'abeille à composer comme vous voulez.",
       dimensions: "3 modules de 400 × 346 × 150 mm", img: "img/honey.jpg",
       finitions: ["Blanc", "Noyer"],

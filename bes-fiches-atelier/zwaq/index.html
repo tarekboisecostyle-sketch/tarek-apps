@@ -143,7 +143,7 @@ const fmt0=n=>(isFinite(n)?n:0).toLocaleString("fr-FR",{maximumFractionDigits:0}
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:0};
 
 const DEF_MATS=[{nom:"Blanc",ep:18,L:2800,H:2100,prix:700},{nom:"Noyer",ep:18,L:2800,H:2100,prix:850},{nom:"L31",ep:18,L:2800,H:2100,prix:0},{nom:"Sonoma",ep:18,L:2800,H:2100,prix:0},{nom:"MDF brut",ep:18,L:2800,H:2100,prix:0}];
-const DEF_PRIX={chantNL:1,chantNl:2,livraison:30,chute:15,chant22:2,chant40:3,cnc:80,mo:30,tva:20};
+const DEF_PRIX={chantNL:1,chantNl:2,livraison:30,chute:15,chant22:2,chant40:3,cnc:80,mo:30,tva:20,colisL:500,colisl:400};
 function MATS(){return Array.isArray(prix.matieres)&&prix.matieres.length?prix.matieres:DEF_MATS.map(m=>({...m,prix:m.nom==="Blanc"?(prix.plaqueBlanc??700):m.nom==="Noyer"?(prix.plaqueNoyer??850):0}))}
 function matOf(nom){return MATS().find(m=>m.nom===nom)}
 function m2Price(nom){const m=matOf(nom);if(!m)return 0;const s=num(m.L)*num(m.H)/1e6;return s?num(m.prix)/s:0}
@@ -157,7 +157,7 @@ function chAuto(r){return (num(prix.chantNL??1)*num(r.long)+num(prix.chantNl??2)
 function ch22(r){return isAutoCh(r)?chAuto(r):num(r.chant22)}
 function ch40(r){return isAutoCh(r)?0:num(r.chant40)}
 function resolveMat(r,teinte){return r.matiere==="Teinte"?teinte:r.matiere}
-const PRIX_FIELDS=[["livraison","Livraison par défaut (DH/unité)"],["chute","Chute / casse (%)"],["chant22","Bande de chant 22 mm (DH/m)"],["chant40","Bande de chant 40 mm (DH/m)"],["chantNL","Chant auto : nombre de longueurs"],["chantNl","Chant auto : nombre de largeurs"],["cnc","Heure CNC (DH/h)"],["mo","Heure main-d'œuvre (DH/h)"],["tva","TVA (%)"]];
+const PRIX_FIELDS=[["livraison","Livraison par défaut (DH/unité)"],["chute","Chute / casse (%)"],["chant22","Bande de chant 22 mm (DH/m)"],["chant40","Bande de chant 40 mm (DH/m)"],["chantNL","Chant auto : nombre de longueurs"],["chantNl","Chant auto : nombre de largeurs"],["cnc","Heure CNC (DH/h)"],["mo","Heure main-d'œuvre (DH/h)"],["tva","TVA (%)"],["colisL","Colis livreur : grand côté max (mm)"],["colisl","Colis livreur : petit côté max (mm)"]];
 
 let db=null, products={}, prix={...DEF_PRIX}, current=null, dirty=new Set(), timers={}, saving=0;
 
@@ -185,6 +185,15 @@ function cost(p,teinte){
           margeProd:ht-prodLiv,ttc,ht,marge,pct:ht?margeEst/ht:0,pctReel:ht&&margeReel!=null?margeReel/ht:null};
 }
 
+// Zone de livraison : le livreur prend un colis de 40 × 50 cm au maximum ; au-delà = Marrakech seulement.
+const ENVOI_DEF={HONEY:"maroc"}; // modules séparés de 400 × 346 mm : passent montés
+function zoneOf(p,id){
+  const G=Math.max(num(prix.colisL),num(prix.colisl)), g=Math.min(num(prix.colisL),num(prix.colisl)), pcs=p.pieces||[];
+  const trop=pcs.filter(r=>Math.max(num(r.long),num(r.larg))>G||Math.min(num(r.long),num(r.larg))>g);
+  const kit=pcs.length>0&&!trop.length, choix=p.envoi||ENVOI_DEF[id]||"";
+  const maroc=choix==="maroc";
+  return {maroc,kit,trop,label:maroc?"Tout le Maroc":kit?"Marrakech (Maroc si démonté)":"Marrakech seulement",cls:maroc?"good":kit?"warn":"bad"};
+}
 function dimsOf(p,id){if(id!=="LUNE")return p.dims||"";const pcs=p.pieces||[];const pan=pcs.find(r=>/demi|lune|panneau/i.test(r.nom||""));const tab=pcs.find(r=>/tablette/i.test(r.nom||""));
   if(!pan)return p.dims||"";const W=Math.max(num(pan.larg),tab?num(tab.long):0),D=18+(tab?num(tab.larg):0);return `${fmt0(W)} × ${fmt0(num(pan.long))} × ${fmt0(D)} mm`}
 function visOf(p,id,t){const v=(p.visuels)||VIS[id]||[];const i=(p.teintes||[]).indexOf(t);return v[i>=0&&i<v.length?i:0]}
@@ -271,7 +280,7 @@ function renderRecap(){
       tb.append(el("tr",{class:"click",tabindex:"0",title:"Ouvrir "+(p.nom||id),onclick:()=>{current=id;renderTabs();renderView()},
         onkeydown:e=>{if(e.key==="Enter"){current=id;renderTabs();renderView()}}},
         el("td",{},(()=>{const v=visOf(p,id,t);return v?el("img",{class:"thumb",src:"img/"+v+".jpg",alt:""}):""})()),el("td",{class:"txt"},p.collection||""),el("td",{class:"txt"},el("strong",{},p.nom||id)," ",el("span",{class:"tag"},p.ref||"")),
-        el("td",{class:"txt"},p.variante||t),el("td",{class:"txt"},dimsOf(p,id)),
+        el("td",{class:"txt"},p.variante||t),el("td",{class:"txt"},dimsOf(p,id)),(z=>el("td",{},el("span",{class:"pill "+z.cls},z.label)))(zoneOf(p,id)),
         el("td",{class:"r"},fmt(c.cr)),el("td",{class:"r"},fmt(c.liv)),el("td",{class:"r"},fmt(c.mkEst)),el("td",{class:"r"},c.mkReel==null?"—":fmt(c.mkReel)),
         el("td",{class:"r"},fmt(c.ht)),el("td",{class:"r"},fmt0(c.ttc)),el("td",{class:"r"},fmt(c.margeEst)),el("td",{class:"r"},c.margeReel==null?"—":fmt(c.margeReel)),
         el("td",{class:"r"},el("span",{class:"pill "+cls},Math.round(c.pct*100)+" %"))));
@@ -279,7 +288,7 @@ function renderRecap(){
   }
   v.append(toolbar([["Exporter le récapitulatif (PDF)",exportRecap]]));
   v.append(el("section",{class:"block"},el("h2",{},"Tous les produits",el("span",{class:"hint"},"montants en DH · cliquez une ligne pour l'ouvrir")),
-    el("div",{class:"scroll"},el("table",{},el("thead",{},el("tr",{},...["","Collection","Produit","Teinte","Dimensions","Production","Livraison","Mkt estimé","Mkt réel","Prix HT","Prix TTC","Marge est.","Marge réelle","Marge %"].map(h=>el("th",{},h)))),tb)),
+    el("div",{class:"scroll"},el("table",{},el("thead",{},el("tr",{},...["","Collection","Produit","Teinte","Dimensions","Zone de livraison","Production","Livraison","Mkt estimé","Mkt réel","Prix HT","Prix TTC","Marge est.","Marge réelle","Marge %"].map(h=>el("th",{},h)))),tb)),
     el("p",{class:"note"},"Les coûts suivent les prix de l'onglet « Prix fournitures » et les pièces saisies dans chaque produit.")));
   v.append(newProductBlock());
 }
@@ -344,6 +353,10 @@ function renderView(){
   const mSec=el("section",{class:"block"},el("h2",{},"Livraison et marketing",el("span",{class:"hint"},"par unité vendue, en DH")),
     el("div",{class:"fields"},el("label",{},"Livraison (DH)",el("input",{type:"number",step:"any",value:p.livraison??"",placeholder:num(prix.livraison)+" (par défaut)","aria-label":"Livraison",oninput:e=>{if(e.target.value==="")delete p.livraison;else p.livraison=num(e.target.value);ch()}})),fld("Marketing estimé (DH/unité)","mkEst"),
       fld("Budget pub dépensé (DH)","mkBudget"),fld("Unités vendues avec ce budget","mkVentes","1")),
+    (()=>{const z=zoneOf(p,id), sel=el("select",{"aria-label":"Zone de livraison",onchange:e=>{if(e.target.value)p.envoi=e.target.value;else delete p.envoi;schedule(id);renderView()}});
+      for(const[val,lab]of[["","Automatique (selon les pièces)"],["maroc","Tout le Maroc (colis vérifié)"],["marrakech","Marrakech seulement"]])sel.append(el("option",{value:val,...((p.envoi||"")===val?{selected:""}:{})},lab));
+      return el("div",{},el("div",{class:"fields"},el("label",{},"Zone de livraison",sel)),
+        el("p",{class:"note"},el("span",{class:"pill "+z.cls},z.label)," ",z.trop.length?"Pièces plus grandes que le colis : "+z.trop.map(r=>`${r.nom} (${fmt0(num(r.long))} × ${fmt0(num(r.larg))})`).join(", ")+".":z.maroc?"Le produit passe dans le colis du livreur.":"Chaque pièce passe dans le colis, mais seulement si le produit part démonté. Choisissez « Tout le Maroc » une fois l'emballage vérifié."))})(),
     el("p",{class:"note"},"Livraison vide = livraison par défaut de « Prix fournitures ». Marketing réel = budget dépensé ÷ unités vendues. Laissez « unités vendues » à 0 tant que vous n'avez pas de chiffres réels."));
   const debitSec=el("section",{class:"block",id:"debit"});
   const left=el("div",{style:"min-width:0"},el("p",{class:"meta"},(p.ref||"")+(dimsOf(p,id)?" · "+dimsOf(p,id):"")),toolbar([["Exporter la fiche de coût (PDF)",()=>exportCout(id)],["Exporter le guide de production (PDF)",()=>exportGuide(id),true],["Supprimer ce produit",async()=>{if(!confirm("Supprimer définitivement « "+(p.nom||id)+" » ?"))return;try{await db.doc("produits/"+id).delete();delete products[id];current="__recap";renderTabs();renderView();setStatus("ok","Produit supprimé")}catch(e){setStatus("err","Suppression impossible : "+e.message)}},true]]),piecesSec,debitSec,fournSec,tSec,mSec);
@@ -568,8 +581,8 @@ async function exportRecap(){
   const {doc,W,H}=newDoc("Récapitulatif des coûts","l");let y=title(doc,"Récapitulatif des coûts et marges","Montants en DH par unité vendue");
   const body=[],ims=[],cache={};for(const id of sortedIds()){const p=products[id];for(const t of(p.teintes||[])){const c=cost(p,t);
     const v=visOf(p,id,t);let im=null;if(v){if(!(v in cache))cache[v]=await imgData("img/"+v+".jpg");im=cache[v]}ims.push(im);
-    body.push(["",p.collection||"",p.nom||id,p.variante||t,dimsOf(p,id),fmt(c.cr),fmt(c.liv),fmt(c.mkEst),c.mkReel==null?"-":fmt(c.mkReel),fmt(c.ht),fmt0(c.ttc),fmt(c.margeEst),c.margeReel==null?"-":fmt(c.margeReel),Math.round(c.pct*100)+" %"])}}
-  table(doc,y,["Photo","Collection","Produit","Teinte","Dimensions","Production","Livraison","Mkt estimé","Mkt réel","Prix HT","Prix TTC","Marge est.","Marge réelle","Marge %"],body,{
+    body.push(["",p.collection||"",p.nom||id,p.variante||t,dimsOf(p,id)+"\n"+zoneOf(p,id).label,fmt(c.cr),fmt(c.liv),fmt(c.mkEst),c.mkReel==null?"-":fmt(c.mkReel),fmt(c.ht),fmt0(c.ttc),fmt(c.margeEst),c.margeReel==null?"-":fmt(c.margeReel),Math.round(c.pct*100)+" %"])}}
+  table(doc,y,["Photo","Collection","Produit","Teinte","Dimensions / zone","Production","Livraison","Mkt estimé","Mkt réel","Prix HT","Prix TTC","Marge est.","Marge réelle","Marge %"],body,{
     styles:{...TS.styles,valign:"middle"},
     columnStyles:{0:{cellWidth:13,minCellHeight:16},...Object.fromEntries([5,6,7,8,9,10,11,12,13].map(i=>[i,{halign:"right"}]))},
     didDrawCell:d=>{if(d.section!=="body"||d.column.index!==0)return;const im=ims[d.row.index];if(!im)return;
