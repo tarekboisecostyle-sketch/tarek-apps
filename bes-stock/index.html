@@ -105,7 +105,7 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
   <label>Destination<select name="destination"><option>Chantier</option><option>Atelier</option></select></label>
   <label>Pris par (personne)<input name="personne" required maxlength="40"></label>
   <label>Nom du chantier écrit sur la liste papier<input name="nomListe" list="d-liste" maxlength="75" autocomplete="off" placeholder="Exemple : Porte Hamid"></label>
-  <label>Chantier dans l’application<input name="chantier" maxlength="75"></label>
+  <label>Chantier dans l’application<input name="chantier" maxlength="75"><small>Tu ne le connais pas ? Laisse « Je ne sais pas » : Tarek le choisit une fois, ensuite il se remplit tout seul.</small></label>
   <label>N° du bon de sortie (vide = automatique)<input name="bs" maxlength="30"><small id="bs-info" aria-live="polite"></small></label>
   <label>Remarque<input name="note" maxlength="180"></label>
   <div class="large lignes" role="group" aria-label="Produits du bon"></div>
@@ -130,7 +130,7 @@ td button{min-height:34px;padding:0 11px;font-size:13.5px}
 </div>
 <div id="msg" role="status" hidden></div>
 
-<script src="../bes-noms.js?v=20261226b"></script>
+<script src="../bes-noms.js?v=20261230"></script>
 <script src="../bes-outillage.js"></script>
 <script>
 'use strict';
@@ -195,7 +195,10 @@ function majBon() {
 async function charger() {
   const { data, error } = await sb.rpc('bes_stock_lire');
   if (error) throw error;
-  S = data; noms.sync(); chantiers.sync(); $('d-liste').replaceChildren(...(S.liens || []).map(l => new Option(l.c, l.n))); $('n-comptage').hidden = !S.comptage; afficher();
+  S = data; noms.sync(); chantiers.sync(); const vus = new Set((S.liens || []).map(l => BESNoms.plat(l.n)));
+  $('d-liste').replaceChildren(...(S.liens || []).map(l => new Option(l.c, l.n)), // puis les noms déjà écrits, pas encore liés
+    ...(S.bons || []).map(b => b.l).filter(n => n && !vus.has(BESNoms.plat(n)) && vus.add(BESNoms.plat(n))).map(n => new Option('', n)));
+  $('n-comptage').hidden = !S.comptage; afficher();
 }
 // Lignes d'un bon : un produit par ligne
 const trouver = t => { t = t.trim().toLowerCase(); return S.produits.find(x => libelle(x).toLowerCase() === t || x.ref.toLowerCase() === t); };

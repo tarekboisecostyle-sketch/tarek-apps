@@ -56,7 +56,7 @@
     function sync() {
       const m = noms(), k = plat(champ.value), connu = m.get(k), ecrit = !liste && !connu && (k || (sel.value === NOUVEAU && document.activeElement === champ));
       if (liste) champ.value = connu || '';
-      sel.replaceChildren(...(liste ? [new Option('Pas encore lié', '')] : [new Option('Choisir un chantier', ''), new Option('Autre chantier…', NOUVEAU)]), ...[...m.values()].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })).map(n => new Option(n, n)));
+      sel.replaceChildren(...(liste ? [new Option('Je ne sais pas', '')] : [new Option('Choisir un chantier', ''), new Option('Autre chantier…', NOUVEAU)]), ...[...m.values()].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })).map(n => new Option(n, n)));
       sel.value = connu || (ecrit ? NOUVEAU : ''); montrer(!!ecrit);
     }
     sel.addEventListener('change', () => { const autre = sel.value === NOUVEAU; champ.value = autre ? '' : sel.value; montrer(autre); if (autre) champ.focus(); });
