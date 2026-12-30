@@ -1,6 +1,7 @@
 /* PRIX BES — liste des produits et prix de vente. Même écran dans FacturePro et dans bes-prix.
    BESCatalogue.monter(element)  : liste avec recherche, ajout, modification, suppression.
    BESCatalogue.choisir(fn)      : fenêtre de choix, appelle fn(produit).
+   Prix toujours HT : la TVA s'ajoute après, une fois le prix fixé avec le client.
    Données : table bes_catalogue (mêmes comptes que FacturePro). Aucun prix dans ce fichier : le dépôt est public.
    Dernière liste gardée dans l'appareil (clé bes_prix_cache), effacée par bes-auth.js à la déconnexion. */
 (function () {
@@ -11,10 +12,10 @@
   const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const plat = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'").toLowerCase();
   const nb = n => (+n).toLocaleString('fr-FR', { minimumFractionDigits: +n % 1 ? 2 : 0, maximumFractionDigits: 2 });
-  const prix = p => nb(p.prix_min) + (p.prix_max != null ? ' – ' + nb(p.prix_max) : '') + ' DH';
+  const montants = p => nb(p.prix_min) + (p.prix_max != null ? ' – ' + nb(p.prix_max) : ''), prix = p => montants(p) + ' DH HT';
 
   const CSS = `
-.cat,.cat-d{--t:var(--cat-t,#151b23);--m:var(--cat-m,#56606d);--l:var(--cat-l,#dfe4ea);--f:var(--cat-f,#fff);--b:var(--cat-b,#fff);--a:var(--cat-a,#2E5A8E);--af:var(--cat-af,#fff);--w:var(--cat-w,#8a4b00);--wf:var(--cat-wf,#fff3dc);--r:var(--cat-r,#b42318);color:var(--t);font-size:16px;line-height:1.35}
+.cat,.cat-d{--t:var(--cat-t,#151b23);--m:var(--cat-m,#56606d);--l:var(--cat-l,#dfe4ea);--f:var(--cat-f,#fff);--b:var(--cat-b,#fff);--a:var(--cat-a,#2E5A8E);--af:var(--cat-af,#fff);--r:var(--cat-r,#b42318);color:var(--t);font-size:16px;line-height:1.35}
 .cat *,.cat-d *{box-sizing:border-box}.cat{max-width:900px}
 .cat-h{position:sticky;top:var(--cat-top,0px);z-index:5;display:flex;gap:8px;padding:8px 0;background:var(--b)}
 .cat input,.cat-d input,.cat-d select{font:inherit;font-size:16px;color:var(--t);background:var(--f);width:100%;min-width:0;min-height:46px;padding:8px 12px;border:1px solid var(--m);border-radius:8px}
@@ -26,8 +27,8 @@
 .cat ul{list-style:none;margin:0;padding:0;background:var(--f);border:1px solid var(--l);border-radius:8px;overflow:hidden}
 .cat li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--l);padding:10px 4px 10px 12px}.cat li:first-child{border-top:0}
 .cat .no{flex:1;min-width:0;overflow-wrap:anywhere}.cat .no small{display:block;color:var(--m);font-size:13px}
-.cat .px{text-align:right;flex:none;max-width:56%}.cat .px b{display:block;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-.cat .px small{font-size:13.5px;color:var(--m);display:block}.cat .px small.w{color:var(--w);background:var(--wf);border-radius:5px;padding:1px 6px;font-weight:600;display:inline-block}
+.cat .px{text-align:right;flex:none;max-width:60%}.cat .px b{display:block;white-space:nowrap;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.cat .px small{font-size:13.5px;color:var(--m);display:block}
 .cat li button.mo{padding:0;width:44px;flex:none;border:0;background:none;color:var(--m);display:grid;place-items:center}
 .cat li.ch{padding:0}.cat li.ch>button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;border-radius:0;padding:10px 12px;font-weight:400}
 .cat li.ch>button:hover{background:color-mix(in srgb,var(--a) 9%,var(--f))}
@@ -67,7 +68,7 @@
     if (enCours) return enCours;
     if (!L) lireCache();
     etat = L ? '' : 'Chargement…'; erreur = false; rendre();
-    enCours = appel('?select=id,categorie,nom,unite,prix_min,prix_max,base,note,ordre&actif=eq.true&order=ordre,id')
+    enCours = appel('?select=id,categorie,nom,unite,prix_min,prix_max,note,ordre&actif=eq.true&order=ordre,id')
       .then(j => { L = j; date = Date.now(); etat = ''; garder(); })
       .catch(e => {
         erreur = true;
@@ -82,11 +83,11 @@
     zone.dataset.cat = '1';
     if (!document.getElementById('cat-css')) { const s = document.createElement('style'); s.id = 'cat-css'; s.textContent = CSS; document.head.appendChild(s); }
     zone.classList.add('cat');
-    zone.innerHTML = '<div class="cat-h"><input type="search" placeholder="Chercher un produit" aria-label="Chercher un produit" autocomplete="off">' + (choix ? '' : '<button type="button" class="p" data-a>Ajouter</button>') + '</div><p class="cat-e" role="status"></p><div data-l></div>';
-    const q = zone.querySelector('input'), e = zone.querySelector('.cat-e'), box = zone.querySelector('[data-l]');
+    zone.innerHTML = '<div class="cat-h"><input type="search" placeholder="Chercher un produit" aria-label="Chercher un produit" autocomplete="off">' + (choix ? '' : '<button type="button" class="p" data-a>Ajouter</button>') + '</div><p class="cat-e">Prix HT, TVA à ajouter</p><p class="cat-e" data-e role="status"></p><div data-l></div>';
+    const q = zone.querySelector('input'), e = zone.querySelector('[data-e]'), box = zone.querySelector('[data-l]');
     const ligne = p => {
       const s = '<span class="no">' + h(p.nom) + (p.note ? '<small>' + h(p.note) + '</small>' : '') + '</span>' +
-        '<span class="px"><b>' + prix(p) + '</b><small' + (p.base ? '' : ' class="w"') + '>par ' + h(p.unite) + ', ' + (p.base || 'HT/TTC à confirmer') + '</small></span>';
+        '<span class="px"><b>' + montants(p) + '</b><small>DH HT par ' + h(p.unite) + '</small></span>';
       return choix ? '<li class="ch"><button type="button" data-id="' + p.id + '">' + s + '</button></li>'
         : '<li>' + s + '<button type="button" class="mo" data-id="' + p.id + '" title="Modifier" aria-label="Modifier ' + h(p.nom) + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button></li>';
     };
@@ -130,15 +131,14 @@
   }
   const opt = (v, t, c) => '<option value="' + h(v) + '"' + (v === c ? ' selected' : '') + '>' + h(t) + '</option>';
   function modifier(p) {
-    const n = p || { categorie: '', nom: '', unite: 'u', base: 'HT', note: '' }, champ = v => v == null ? '' : String(v).replace('.', ',');
+    const n = p || { categorie: '', nom: '', unite: 'u', note: '' }, champ = v => v == null ? '' : String(v).replace('.', ',');
     const U = UNITES.includes(n.unite) ? UNITES : UNITES.concat(n.unite), C = [...new Set((L || []).map(x => x.categorie))];
     const d = fenetre(p ? 'Modifier le produit' : 'Nouveau produit', '<form novalidate>' +
       '<label class="l">Produit<input name="nom" maxlength="160" value="' + h(n.nom) + '"></label>' +
       '<label class="l">Catégorie<input name="categorie" maxlength="60" list="cat-cs" autocomplete="off" value="' + h(n.categorie) + '"><datalist id="cat-cs">' + C.map(c => '<option value="' + h(c) + '">').join('') + '</datalist></label>' +
-      '<label>Prix (DH)<input name="min" inputmode="decimal" autocomplete="off" value="' + champ(n.prix_min) + '"></label>' +
+      '<label>Prix (DH HT)<input name="min" inputmode="decimal" autocomplete="off" value="' + champ(n.prix_min) + '"></label>' +
       '<label>Prix maximum, si fourchette<input name="max" inputmode="decimal" autocomplete="off" value="' + champ(n.prix_max) + '"></label>' +
-      '<label>Unité<select name="unite">' + U.map(u => opt(u, u, n.unite)).join('') + '</select></label>' +
-      '<label>HT ou TTC<select name="base">' + opt('HT', 'HT', n.base) + opt('TTC', 'TTC', n.base) + opt('', 'À confirmer', n.base || '') + '</select></label>' +
+      '<label class="l">Unité<select name="unite">' + U.map(u => opt(u, u, n.unite)).join('') + '</select></label>' +
       '<label class="l">Note<input name="note" maxlength="300" value="' + h(n.note) + '"></label>' +
       '<div class="er" role="alert"></div><div class="pi">' + (p ? '<button type="button" class="s" data-s>Supprimer</button>' : '') + '<button class="p">Enregistrer</button></div></form>');
     const f = d.querySelector('form'), er = d.querySelector('.er'), c = f.elements;
@@ -156,7 +156,7 @@
       if (!nom) { er.textContent = 'Écris le nom du produit.'; c.nom.focus(); return; }
       if (!min) { er.textContent = 'Écris le prix en chiffres, par exemple 100 ou 100,50.'; c.min.focus(); return; }
       if (max !== null && !(max >= min)) { er.textContent = 'Le prix maximum doit être un nombre plus grand que le prix.'; c.max.focus(); return; }
-      const o = { nom, categorie: c.categorie.value.trim() || 'Divers', unite: c.unite.value, prix_min: min, prix_max: max === min ? null : max, base: c.base.value || null, note: c.note.value.trim() || null, updated_at: new Date().toISOString() };
+      const o = { nom, categorie: c.categorie.value.trim() || 'Divers', unite: c.unite.value, prix_min: min, prix_max: max === min ? null : max, note: c.note.value.trim() || null, updated_at: new Date().toISOString() };
       if (!p) o.ordre = Math.max(0, ...(L || []).map(x => x.ordre)) + 10;
       envoyer(() => p ? appel('?id=eq.' + p.id, 'PATCH', o) : appel('', 'POST', o));
     });

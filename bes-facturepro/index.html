@@ -10458,16 +10458,10 @@ document.getElementById('ptitle').after(b);
 const notes=new WeakMap();
 window.docDuCatalogue=function(){
   BESCatalogue.choisir(p=>{
-    // Même taux que calcDoc()
-    const tva=parseFloat(document.getElementById('d-tva').value)||20;
-    const pu=p.base==='TTC'?Math.round(p.prix_min/(1+tva/100)*100)/100:+p.prix_min, N=[];
-    if(!p.base) N.push('HT ou TTC à confirmer : le prix de la liste est mis tel quel dans le P.U HT.');
-    if(p.base==='TTC') N.push('Prix TTC de la liste ('+BESCatalogue.prix(p)+') converti en HT avec TVA '+tva+' %.');
-    if(p.prix_max!=null) N.push('Fourchette : '+BESCatalogue.prix(p)+(p.base?' '+p.base:'')+'. Le minimum est mis, change le P.U si besoin.');
     const vide=r=>!(r.des||'').trim()&&!(r.dim||'').trim()&&!r.pu;
     let r=docRows.find(vide); if(!r){ r={des:'',dim:'',unite:'u',q:1,pu:0}; docRows.push(r); }
-    r.des=p.nom; r.unite=p.unite; r.pu=pu;
-    if(N.length) notes.set(r,N.join(' ')); else notes.delete(r);
+    r.des=p.nom; r.unite=p.unite; r.pu=+p.prix_min;
+    if(p.prix_max!=null) notes.set(r,'Fourchette : '+BESCatalogue.prix(p)+'. Le minimum est mis, change le P.U si besoin.'); else notes.delete(r);
     renderDocRows();
   });
 };
