@@ -22,3 +22,4 @@ Conseil : ouvrir la session principale en Sonnet ; seuls les agents Opus utilise
 ## Règles du dépôt
 - Dépôt public : jamais de données ni de clés secrètes.
 - Après une modification d'app : commit + push directement.
+- Prix d'un devis : ceux donnés par Tarek, sinon la table Supabase `bes_catalogue` (toujours HT) ; prix min–max ou produit absent : demander.
