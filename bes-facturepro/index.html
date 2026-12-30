@@ -344,7 +344,7 @@ body .stat-card,body #ch-stats .stat-card{border-top:1px solid var(--border);}
 #tbar{flex-wrap:wrap;} .topbar>div:last-child,.topbar>div:last-child>div{gap:8px !important;}
 body .card-hdr select{font-family:var(--font);font-size:14px;min-height:36px;border:1px solid #c9d0d8;border-radius:8px;background:#fff;padding:0 8px;color:var(--txt);}
 body .status{white-space:nowrap;} body .tab-bar{scrollbar-width:none;}
-body .ch-gtbl{min-width:900px;} body .ch-gtbl col:nth-child(2){width:19% !important;} body .ch-gtbl col:nth-child(3){width:12% !important;} body .ch-gtbl col:last-child{width:186px !important;}
+body .ch-gtbl{min-width:1180px;} body .ch-gtbl col:last-child{width:186px !important;}
 body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid var(--border);border-top:3px solid var(--zc);}
 @media (max-width:1100px){.acc-g{grid-template-columns:minmax(0,1fr);}.acc-k{grid-template-columns:repeat(2,minmax(0,1fr));}.acc-k button:nth-child(3){border-left:0;}.acc-k button:nth-child(n+3){border-top:1px solid var(--border);}}
 @media (max-width:1100px) and (min-width:901px){body .sidebar{width:206px;}}
@@ -8267,6 +8267,7 @@ window.renderChantiers = function(){
         <td class="ch-num">${fmt(s.accTot)}${s.enAttente>0?`<div style="font-size:10px;color:var(--muted);">+ ${fmt(s.enAttente)} hors situation</div>`:''}</td>
         <td class="ch-num ch-green">${fmt(s.paye)}</td>
         <td class="ch-num ${s.reste>0.01?'ch-red':'ch-green'}" style="font-weight:700;">${fmt(s.reste)}</td>
+        ${cellsBenef(ch)}
         <td style="min-width:110px;">${s.nbTot?`<div style="font-size:10.5px;margin-bottom:3px;">${s.nbLiv}/${s.nbTot} livrés</div><div class="ch-prog"><div style="width:${s.pctLiv}%;"></div></div>`:'<span style="font-size:10.5px;color:var(--muted);">Aucun devis validé</span>'}</td>
         <td><span class="status ${st.c}">${st.l}</span></td>
         <td style="white-space:nowrap;" onclick="event.stopPropagation();">
@@ -8281,7 +8282,7 @@ window.renderChantiers = function(){
         <div class="ch-grp-name">${esc(cn)} <span class="ch-pill" style="background:${t==='particulier'?'#fef3c7;color:#92400e':'#CFE2F3;color:#2E5A8E'};">${typeLbl(t)}</span><span style="font-size:11px;color:var(--muted);font-weight:500;">${arr.length} chantier${arr.length>1?'s':''}</span></div>
         <div class="ch-grp-tot"><span>Accordé <b>${fmt(gA)}</b></span><span>Payé <b class="ch-green">${fmt(gP)}</b></span><span>Reste <b class="${gR>0.01?'ch-red':'ch-green'}">${fmt(gR)}</b></span><span style="color:var(--bes);cursor:pointer;" onclick="event.stopPropagation();chNewForClient(_chGrpKeys[${gi}])">＋ chantier</span></div>
       </div>
-      <table class="ch-gtbl"><colgroup><col style="width:34px"><col style="width:22%"><col style="width:14%"><col style="width:12%"><col style="width:11%"><col style="width:12%"><col style="width:12%"><col style="width:8%"><col style="width:9%"></colgroup><thead><tr><th class="ch-ck"><input type="checkbox" data-grp="${gi}" ${grpAll?'checked':''} onchange="chToggleGrp(${gi}, this.checked)" title="Tout sélectionner pour ce client"></th><th>Chantier</th><th>Devis (✔ validé)</th><th>Accordé</th><th>Avances</th><th>Reste à payer</th><th>Livraison</th><th>Statut</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+      <table class="ch-gtbl"><colgroup><col style="width:34px"><col style="width:17%"><col style="width:10%"><col style="width:10%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:8%"><col style="width:7%"><col style="width:186px"></colgroup><thead><tr><th class="ch-ck"><input type="checkbox" data-grp="${gi}" ${grpAll?'checked':''} onchange="chToggleGrp(${gi}, this.checked)" title="Tout sélectionner pour ce client"></th><th>Chantier</th><th>Devis (✔ validé)</th><th>Accordé</th><th>Avances</th><th>Reste à payer</th><th title="Sorties de stock + achats saisis, TTC">Marchandise</th><th title="Montant accordé − marchandise et coûts saisis">Bénéfice estimé</th><th>Livraison</th><th>Statut</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     </div>`;
   }).join('');
   chRefreshSelUI();
@@ -9011,17 +9012,14 @@ if(typeof window.saveEnc === 'function'){
 }
 
 // ── Onglet AUTRES DOCUMENTS
+// Une sortie compte seulement pour le chantier qui porte exactement son nom (ou auquel elle est liée) :
+// sinon « Témoin SECOND WORK » serait comptée dans tous les chantiers de Second work.
 function sortiesOf(ch){
-  const nomL = (ch.nom||'').toLowerCase().trim();
-  const cliL = (ch.clientNom||'').toLowerCase().trim();
-  const noms = new Set((D.chantiers||[]).map(c => sorNormCh(c.nom)));
+  const nom = sorNormCh(ch.nom);
   return (D.sorties||[]).filter(s => {
-    if(s.chantierId === ch.id) return true;
-    if(s.chantierId) return false; // déjà liée à un autre chantier
-    const exact = sorNormCh(chantierDe(s));   // chantier écrit avec son nom complet : celui-là seulement
-    if(exact && noms.has(exact)) return exact === sorNormCh(ch.nom);
-    const det = (s.detail||'').toLowerCase().trim();
-    return det && (det === nomL || (nomL && (det.includes(nomL) || nomL.includes(det))) || (cliL && det.includes(cliL)));
+    if(s.typeMvt === 'AJUSTEMENT_INV') return false;
+    if(s.chantierId) return s.chantierId === ch.id;
+    return !!nom && sorNormCh(chantierDe(s)) === nom;
   });
 }
 function htmlDocs(ch){
@@ -9043,7 +9041,7 @@ function htmlDocs(ch){
     <div class="card-hdr"><div class="card-title">Sorties de stock vers ce chantier (${sorties.length})</div><span style="font-size:11px;color:var(--muted);">Valeur (PMP) : <b class="ch-num" style="color:var(--txt);">${fmt(valS)} MAD HT</b></span></div>
     ${sorties.length?`<table><thead><tr><th>Date</th><th>N° BS</th><th>Produit</th><th>Qté</th><th>Valeur PMP</th><th>Détail saisi</th></tr></thead><tbody>
       ${sorties.map(s => `<tr><td>${dFr(s.date)}</td><td class="ch-num">${esc(s.bs||'-')}</td><td>${esc(s.produitDes||s.produitRef||'')}</td><td>${s.qty}</td><td class="ch-num">${fmt((Number(s.qty)||0)*prixSortieHT(s))}</td><td style="font-size:11px;">${esc(s.detail||'')}</td></tr>`).join('')}
-    </tbody></table>`:`<div class="ch-empty">Aucune sortie de stock trouvée.<br><span style="font-size:11px;">Les sorties sont reconnues quand le champ « Nom du chantier » de la sortie contient le nom du chantier (« ${esc(ch.nom)} ») ou le nom du client.</span></div>`}
+    </tbody></table>`:`<div class="ch-empty">Aucune sortie de stock trouvée.<br><span style="font-size:11px;">Une sortie est reconnue quand elle porte le nom exact du chantier (« ${esc(ch.nom)} »). Pour un autre nom : Prélèvements > Par chantier > « Lier à un chantier ».</span></div>`}
   </div>`;
 }
 
@@ -9064,6 +9062,19 @@ function coutsOf(ch){
   const ca = situation(ch).accTot; // montant final à recevoir, tel qu'accordé (HT ou TTC)
   const tot = manu + sor;
   return {manu, sor, tot, ca, benef: ca - tot, marge: ca ? (ca - tot)*100/ca : 0};
+}
+// Liste des chantiers : marchandise consommée + bénéfice estimé (mêmes chiffres que l'onglet Coûts & bénéfice)
+function cellsBenef(ch){
+  const k = coutsOf(ch), pct = Math.round(k.marge);
+  const sansPrix = ch.inclSorties ? sortiesOf(ch).filter(x => !(prixSortieHT(x) > 0)).length : 0;
+  const note = t => `<div style="font-size:10px;color:var(--muted);font-weight:500;">${t}</div>`;
+  const vide = t => `<td class="ch-num" style="color:var(--muted);" title="${t}">—</td>`;
+  return (k.tot > 0 || sansPrix
+      ? `<td class="ch-num" title="Achats saisis ${fmt(k.manu)} + sorties de stock ${fmt(k.sor)} (TTC)">${fmt(k.tot)}${sansPrix ? note(sansPrix + ' sortie' + (sansPrix>1?'s':'') + ' sans prix') : ''}</td>`
+      : vide('Aucune marchandise enregistrée pour ce chantier'))
+    + (k.tot > 0 && k.ca > 0
+      ? `<td class="ch-num ${k.benef>=0?'ch-green':'ch-red'}" title="Montant accordé − marchandise et coûts saisis">${fmt(k.benef)}${note(pct + ' %')}</td>`
+      : vide(k.ca > 0 ? 'Pas encore de marchandise enregistrée' : 'Aucun devis validé'));
 }
 let coutEditId = null;
 function htmlCouts(ch){
