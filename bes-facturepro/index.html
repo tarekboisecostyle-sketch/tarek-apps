@@ -316,13 +316,23 @@ body .notif{font-size:14px;border-radius:8px;}
 body #acc{max-width:1240px;gap:18px;} body #acc h1{font-size:25px;font-weight:700;letter-spacing:-.015em;} body #acc-old{max-width:1240px;}
 .acc-top{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end;justify-content:space-between;}
 .acc-btns{display:flex;flex-wrap:wrap;gap:8px;}
+.an-c{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;}
+.an-c button{display:flex;align-items:center;gap:18px;text-align:left;background:#fff;border:1px solid var(--border);border-radius:8px;padding:16px 20px;cursor:pointer;color:var(--txt);font:inherit;}
+.an-c button:hover{border-color:#2E5A8E;} .an-c b{font-size:32px;letter-spacing:-.02em;line-height:1;} .an-c strong,.an-c small{display:block;font-size:14px;} .an-c strong{font-weight:600;} .an-c small{font-size:13px;color:var(--muted);margin-top:2px;}
+.an-c button[aria-pressed=true]{background:#2E5A8E;border-color:#2E5A8E;color:#fff;} .an-c button[aria-pressed=true] small{color:#dbe6f2;}
+.an-c button:focus-visible,#an-barre button:focus-visible{outline:3px solid #9dbbe0;outline-offset:2px;}
+#an-barre{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;flex:none;}
+#an-barre button{border:0;background:#fff;color:var(--txt);font:inherit;font-size:14px;font-weight:600;padding:8px 13px;cursor:pointer;min-height:36px;} #an-barre button+button{border-left:1px solid var(--border);} #an-barre button[aria-pressed=true]{background:#2E5A8E;color:#fff;}
+.an-t{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;} .an-t th,.an-t td{padding:9px 7px;text-align:right;white-space:nowrap;border-top:1px solid #EEF1F5;} .an-t thead th{border-top:0;white-space:normal;vertical-align:bottom;color:var(--muted);font-weight:500;font-size:13px;}
+.an-t th:first-child{text-align:left;padding-left:18px;position:sticky;left:0;background:#fff;} .an-t tbody th{font-weight:500;} .an-t tfoot th,.an-t tfoot td{font-weight:700;border-top:2px solid var(--border);} .an-t td:last-child,.an-t th:last-child{padding-right:18px;} .an-0{color:#a3acb8;}
+.an-i{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px 20px;margin:0;padding:16px 18px;} .an-i dt{font-size:13px;color:var(--muted);} .an-i dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere;}
 .acc-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--border);border-radius:8px;overflow:hidden;}
 .acc-k button{border:0;border-left:1px solid var(--border);background:#fff;text-align:left;padding:16px 18px;cursor:pointer;color:var(--txt);font-size:14px;}
 .acc-k button:first-child{border-left:0;} .acc-k button:hover{background:#f7f9fb;}
 .acc-k span,.acc-k small{display:block;color:var(--muted);} .acc-k small{font-size:13px;} .acc-k b{display:block;font-size:24px;line-height:1.4;letter-spacing:-.02em;white-space:nowrap;}
 .acc-g{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;}
 .acc-ch{display:flex;gap:4%;height:212px;padding:16px 20px 12px;} .acc-ch div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;text-align:center;font-size:13px;color:var(--muted);}
-.acc-ch b{color:var(--txt);font-weight:600;} .acc-ch i{display:block;background:#c0cddd;border-radius:2px 2px 0 0;} .acc-ch div:last-child i{background:#2E5A8E;}
+.acc-ch b{color:var(--txt);font-weight:600;} .acc-ch i{display:block;background:#c0cddd;border-radius:2px 2px 0 0;} 
 .acc-t{display:flex;width:100%;gap:12px;align-items:center;text-align:left;border:0;border-top:1px solid #e9edf1;background:#fff;padding:11px 18px;font-size:14px;cursor:pointer;color:var(--txt);}
 .acc-t:first-of-type{border-top:0;} .acc-t:hover{background:#f7f9fb;} .acc-t svg{width:19px;height:19px;flex:none;color:#56606d;} .acc-t span{flex:1;min-width:0;} .acc-t small{display:block;font-size:13px;color:var(--muted);} .acc-t b{font-weight:600;} .acc-t>b{white-space:nowrap;}
 body .acc-box{border-radius:8px;} body .acc-box-h h2{font-size:16px;font-weight:700;} body .acc-link{font-weight:600;}
@@ -430,7 +440,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
           <span class="badge bb">MAD (au PMP)</span>
         </div>
         <div class="stat-card green" style="border-left:4px solid #16a34a;">
-          <div class="stat-label">⬇️ Valeur entrées (mois)</div>
+          <div class="stat-label">⬇️ Valeur entrées (<span class="an-per">mois</span>)</div>
           <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:3px;">
             <span style="font-size:10px;color:var(--muted);">HT</span>
             <span class="stat-value" id="ds-val-ent-ht" style="font-size:14px;">0,00</span>
@@ -442,7 +452,7 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
           <span class="badge bg">MAD</span>
         </div>
         <div class="stat-card amber" style="border-left:4px solid #d97706;">
-          <div class="stat-label">⬆️ Valeur sorties (mois)</div>
+          <div class="stat-label">⬆️ Valeur sorties (<span class="an-per">mois</span>)</div>
           <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:3px;">
             <span style="font-size:10px;color:var(--muted);">HT</span>
             <span class="stat-value" id="ds-val-sor-ht" style="font-size:14px;">0,00</span>
@@ -494,9 +504,6 @@ body .ch-zone>header{background:#fff;color:var(--txt);border-bottom:1px solid va
           <span style="font-size:11px;font-weight:600;color:var(--muted);">Filtrer par mois :</span>
           <select id="flt-mois-docs" onchange="renderDocs()">
             <option value="">Tous les mois</option>
-          </select>
-          <select id="flt-annee-docs" onchange="renderDocs()">
-            <option value="">Toutes les années</option>
           </select>
           <select id="flt-type-docs" onchange="renderDocs()">
             <option value="">Tous types</option>
@@ -1487,6 +1494,38 @@ function defD() {
 }
 
 function save() { localStorage.setItem(KEY, JSON.stringify(D)); }
+
+// ═══════════════════════════ ANNÉE AFFICHÉE ═══════════════════════════
+// Une seule base de données : l'année choisie filtre seulement ce qui est affiché (rien n'est déplacé ni supprimé).
+// Clients, fournisseurs, articles du stock et paramètres sont communs à toutes les années.
+const anneeCourante = () => String(new Date().getFullYear());
+let ANNEE = (()=>{ try{ return sessionStorage.getItem('bes_annee') || anneeCourante(); }catch(e){ return anneeCourante(); } })();
+const anneeDe = x => { const m=/^(\d{4})/.exec((x&&(x.date||x.dateDebut))||'') || /-(\d{4})\b/.exec((x&&x.num)||''); return m?m[1]:'2026'; };
+const deAnnee = L => (L||[]).filter(x=>x&&anneeDe(x)===ANNEE);
+// Une commande pas encore clôturée reste visible l'année suivante
+const cmdsAnnee = () => (D.commandes||[]).filter(c=>anneeDe(c)===ANNEE||(ANNEE===anneeCourante()&&anneeDe(c)<ANNEE&&c.etat!=='cloture'));
+function anneesDispo(){
+  const s=new Set(['2026',anneeCourante(),ANNEE]);
+  ['docs','sorties','entrees','commandes','encaissements','decaissements'].forEach(k=>(D[k]||[]).forEach(x=>s.add(anneeDe(x))));
+  return [...s].filter(a=>/^20\d\d$/.test(a)).sort();
+}
+// Chantiers de l'année : commencés dans l'année, ou plus anciens avec un devis, une facture, une sortie, une livraison ou un paiement de l'année.
+// Reports : chantiers plus anciens encore en cours, ou terminés mais pas soldés, sans mouvement dans l'année.
+function chantiersAnnee(){
+  const docs=new Set(deAnnee(D.docs).map(d=>d.id)), ids=new Set(), noms=new Set(), payes=new Set();
+  deAnnee(D.sorties).forEach(s=>{ if(s.chantierId) ids.add(s.chantierId); else if(s.destination==='Chantier') noms.add(sorNormCh(chantierDe(s))); });
+  deAnnee(D.encaissements).forEach(e=>{ if(e.chantierId) ids.add(e.chantierId); if(e.docId!=null) payes.add(e.docId); });
+  const actifs=[], reports=[], resteDu=c=>{ try{ return window.chSituation(c).reste||0; }catch(e){ return 0; } };
+  (D.chantiers||[]).forEach(c=>{
+    if(!c) return; const a=anneeDe(c);
+    if(a===ANNEE){ actifs.push(c); return; }
+    if(a>ANNEE) return;
+    const lies=(c.devis||[]).concat(c.factures||[]).map(l=>l.docId);
+    if(ids.has(c.id)||noms.has(sorNormCh(c.nom))||lies.some(i=>docs.has(i)||payes.has(i))||(c.livraisons||[]).some(b=>(b.date||'').startsWith(ANNEE))) actifs.push(c);
+    else if(!c.archive&&((c.statut||'en_cours')!=='termine'||resteDu(c)>0.01)) reports.push(c);
+  });
+  return {actifs,reports};
+}
 // La synchronisation cloud (vers TON projet Firebase privé, configuré dans Paramètres)
 // est branchée automatiquement par le module Trésorerie/Cloud via un monkey-patch de save().
 
@@ -1704,8 +1743,8 @@ function nav(page, el) {
 // ═══════════════════════════ DASHBOARD ═══════════════════════════
 function renderDashboard() {
   if(!D.commandes) D.commandes=[];
-  const factures = D.docs.filter(d=>!d.archive&&d.type==='FACTURE');
-  const devis = D.docs.filter(d=>!d.archive&&d.type==='DEVIS');
+  const factures = deAnnee(D.docs).filter(d=>!d.archive&&d.type==='FACTURE');
+  const devis = deAnnee(D.docs).filter(d=>!d.archive&&d.type==='DEVIS');
   const enc = factures.filter(d=>d.statut==='payee').reduce((s,d)=>s+d.ttc,0);
   const att = factures.filter(d=>d.statut==='envoyee').reduce((s,d)=>s+d.ttc,0);
   const al = D.stock.filter(p=>p.qty<=p.seuil).length;
@@ -1719,7 +1758,7 @@ function renderDashboard() {
 
   // ═══ Valorisations stock / entrées / sorties (HT + TTC, synchronisé avec page Stock) ═══
   const valStock = valeurStockTotale(); // {ht, ttc}
-  const moisCourant = new Date().toISOString().slice(0,7); // YYYY-MM
+  const moisCourant = ANNEE===anneeCourante() ? today().slice(0,7) : ANNEE; // mois en cours, ou année entière pour une année passée
   const tauxG = tauxTvaGlobal();
   // Entrées : HT direct, TTC selon tvaRate du produit (ou global)
   const valEnt = (D.entrees||[]).filter(e=>(e.date||'').startsWith(moisCourant)).reduce((acc,e)=>{
@@ -1741,6 +1780,7 @@ function renderDashboard() {
     return acc;
   }, {ht:0, ttc:0});
   const setTxt = (id,v)=>{const e=document.getElementById(id); if(e) e.textContent=fmt(v);};
+  document.querySelectorAll('.an-per').forEach(e=>e.textContent=moisCourant.length>4?'ce mois':ANNEE);
   setTxt('ds-val-stock-ht', valStock.ht);
   setTxt('ds-val-stock-ttc', valStock.ttc);
   setTxt('ds-val-ent-ht',   valEnt.ht);
@@ -1807,21 +1847,22 @@ function cmdTab(tab) {
   const ids={alerte:'cmd-tab-alerte',liste:'cmd-tab-liste',entrees:'stp-entrees'}, idx=Object.keys(ids).indexOf(tab);
   Object.keys(ids).forEach(t=>document.getElementById(ids[t]).classList.toggle('active',t===tab));
   document.querySelectorAll('#pg-commandes .tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
-  if(tab==='entrees') { fillMoisSelect('flt-mois-ent', D.entrees.map(e=>e.date)); updateFourFilter(); renderEntrees(); }
+  if(tab==='entrees') { fillMoisSelect('flt-mois-ent', deAnnee(D.entrees).map(e=>e.date)); updateFourFilter(); renderEntrees(); }
   if(tab==='alerte') renderAlerteCmd();
   if(tab==='liste') renderCommandes();
 }
 
 function renderCmdStats() {
   if(!D.commandes) D.commandes=[];
-  const total=D.commandes.length;
-  const brouillon=D.commandes.filter(c=>c.etat==='brouillon').length;
-  const envoye=D.commandes.filter(c=>c.etat==='envoye').length;
-  const recu=D.commandes.filter(c=>c.etat==='recu').length;
-  const cloture=D.commandes.filter(c=>c.etat==='cloture').length;
+  const C=cmdsAnnee();
+  const total=C.length;
+  const brouillon=C.filter(c=>c.etat==='brouillon').length;
+  const envoye=C.filter(c=>c.etat==='envoye').length;
+  const recu=C.filter(c=>c.etat==='recu').length;
+  const cloture=C.filter(c=>c.etat==='cloture').length;
   // Total HT + TTC sur tous les BC
   let totHT=0, totTTC=0;
-  D.commandes.forEach(c=>{const v=valBC(c); totHT+=v.ht; totTTC+=v.ttc;});
+  C.forEach(c=>{const v=valBC(c); totHT+=v.ht; totTTC+=v.ttc;});
   const el=document.getElementById('cmd-stats');
   if(!el) return;
   el.style.gridTemplateColumns='repeat(7,1fr)';
@@ -2018,11 +2059,11 @@ function saveCmd(withPDF){
 
 function renderCommandes(){
   if(!D.commandes) D.commandes=[];
-  fillMoisSelect('flt-mois-cmd', D.commandes.map(c=>c.date));
+  fillMoisSelect('flt-mois-cmd', cmdsAnnee().map(c=>c.date));
   const fFour=(document.getElementById('flt-four-cmd')||{}).value||'';
   const fEtat=(document.getElementById('flt-etat-cmd')||{}).value||'';
   const mois=(document.getElementById('flt-mois-cmd')||{}).value||'';
-  const list=D.commandes.filter(c=>{
+  const list=cmdsAnnee().filter(c=>{
     if(mois&&!(c.date||'').startsWith(mois)) return false;
     if(fFour&&c.fournisseur!==fFour) return false;
     if(fEtat&&c.etat!==fEtat) return false;
@@ -2399,7 +2440,8 @@ function genAutoNumBS() {
 
 // Bon déjà ouvert pour ce chantier / cette liste papier ('' si aucun). sauf : id de sortie à ignorer
 function bonDuChantier(chantier, liste, sauf){
-  const B=(D.sorties||[]).filter(s=>s.bs&&s.destination==='Chantier'&&s.typeMvt!=='AJUSTEMENT_INV'&&String(s.id)!==String(sauf||''))
+  const B=(D.sorties||[]).filter(s=>s.bs&&s.destination==='Chantier'&&s.typeMvt!=='AJUSTEMENT_INV'&&String(s.id)!==String(sauf||'')&&!(estBsAuto(String(s.bs).trim())&&!String(s.bs).trim().endsWith('-'+anneeCourante())))   // un bon auto ne continue pas l'année suivante
+    
     .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(Number(a.id)||0)-(Number(b.id)||0))
     .map(s=>({c:[chantierDe(s),s.chantierNom],l:s.nomListe,bs:String(s.bs).trim()}));
   return BESNoms.bon(B,chantier,liste);
@@ -2611,32 +2653,33 @@ function restaurerDoc(i){
   renderDocs(); renderDashboard();
 }
 function renderDocs() {
-  { const nb=D.docs.filter(x=>x.archive).length, b=document.getElementById('btn-docs-arch'); if(b) b.innerHTML = window.docsArchView ? '← Retour aux documents' : '📦 Archive ('+nb+')'; }
-  fillMoisSelect('flt-mois-docs', D.docs.map(d=>d.date));
-  fillAnneeSelect('flt-annee-docs', D.docs.map(d=>d.date));
+  { const nb=deAnnee(D.docs).filter(x=>x.archive).length, b=document.getElementById('btn-docs-arch'); if(b) b.innerHTML = window.docsArchView ? '← Retour aux documents' : '📦 Archive ('+nb+')'; }
+  const DA = deAnnee(D.docs);
+  fillMoisSelect('flt-mois-docs', DA.map(d=>d.date));
   const q = (document.getElementById('flt-q-docs')||{}).value||'';
   const type = (document.getElementById('flt-type-docs')||{}).value||'';
   // Filtres client / chantier
   const selCl = document.getElementById('flt-client-docs'), selCh = document.getElementById('flt-chantier-docs');
   const fCl = selCl ? selCl.value : '', fCh = selCh ? selCh.value : '';
   if(selCl){
-    const cls = Array.from(new Set(D.docs.map(d=>d.clientNom).filter(Boolean))).sort((a,b)=>a.localeCompare(b));
+    const cls = Array.from(new Set(DA.map(d=>d.clientNom).filter(Boolean))).sort((a,b)=>a.localeCompare(b));
     selCl.innerHTML = '<option value="">Tous les clients</option>' + cls.map(c=>`<option value="${String(c).replace(/"/g,'&quot;')}" ${c===fCl?'selected':''}>${c}</option>`).join('');
   }
   if(selCh){
-    const chs = Array.from(new Set(D.docs.filter(d=>!fCl||d.clientNom===fCl).map(d=>d.chantierNom).filter(Boolean))).sort((a,b)=>a.localeCompare(b));
+    const chs = Array.from(new Set(DA.filter(d=>!fCl||d.clientNom===fCl).map(d=>d.chantierNom).filter(Boolean))).sort((a,b)=>a.localeCompare(b));
     selCh.innerHTML = '<option value="">Tous les chantiers</option>' + chs.map(c=>`<option value="${String(c).replace(/"/g,'&quot;')}" ${c===fCh?'selected':''}>${c}</option>`).join('') + '<option value="__none__" '+(fCh==='__none__'?'selected':'')+'>— Sans chantier —</option>';
   }
-  const list = D.docs.filter(d => {
+  const garde = d => {
     if(!!d.archive !== !!window.docsArchView) return false;
-    if(!matchMoisFilter(d.date,'flt-mois-docs','flt-annee-docs')) return false;
+    if(!matchMoisFilter(d.date,'flt-mois-docs','')) return false;
     if(type && d.type!==type) return false;
     if(fCl && d.clientNom!==fCl) return false;
     if(fCh==='__none__' && d.chantierNom) return false;
     if(fCh && fCh!=='__none__' && d.chantierNom!==fCh) return false;
     if(q && !d.num.toLowerCase().includes(q.toLowerCase()) && !(d.clientNom||'').toLowerCase().includes(q.toLowerCase()) && !(d.chantierNom||'').toLowerCase().includes(q.toLowerCase())) return false;
     return true;
-  });
+  };
+  const list = DA.filter(garde);
   {
     const _m=sortSel('docs','flt-q-docs','renderDocs'), _s=document.getElementById('srt-docs');
     if(_s && !_s.querySelector('option[value="ref-desc"]')) _s.insertAdjacentHTML('beforeend','<option value="ref-desc">🔢 N° référence : grand → petit</option><option value="ref-asc">🔢 N° référence : petit → grand</option>');
@@ -2645,7 +2688,7 @@ function renderDocs() {
   }
   if(document.getElementById('refs-panel').style.display!=='none') renderRefs();
   const tb = document.getElementById('list-docs');
-  if(!list.length) { tb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:22px;color:var(--muted);">'+(window.docsArchView?'Archive vide':'Aucun document')+'</td></tr>'; return; }
+  if(!list.length) { tb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:22px;color:var(--muted);">'+(window.docsArchView?'Archive vide':'Aucun document')+' en '+ANNEE+(q?anneesDispo().filter(a=>a!==ANNEE).map(a=>{ const n=D.docs.filter(d=>anneeDe(d)===a&&garde(d)).length; return n?' <button class="btn btn-outline btn-sm" style="margin-left:8px;" onclick="choisirAnnee(\''+a+'\')">'+n+' trouvé'+(n>1?'s':'')+' en '+a+'</button>':''; }).join(''):'')+'</td></tr>'; return; }
   tb.innerHTML = list.map(d => {
     const ri = D.docs.indexOf(d);
     return `<tr>
@@ -2682,8 +2725,8 @@ function refsReset(){ document.getElementById('ref-du').value=''; document.getEl
 function refsData(){
   const type=document.getElementById('ref-type').value, selAn=document.getElementById('ref-annee');
   const tous=(D.docs||[]).filter(d=>d.type===type).map(d=>({d,r:refParse(d.num)}));
-  const annees=Array.from(new Set(tous.filter(x=>x.r).map(x=>x.r.an))).sort().reverse();
-  const an=annees.includes(selAn.value)?selAn.value:(annees[0]||String(new Date().getFullYear()));
+  const annees=Array.from(new Set(tous.filter(x=>x.r).map(x=>x.r.an).concat(ANNEE))).sort().reverse();
+  const an=annees.includes(selAn.value)?selAn.value:ANNEE;
   selAn.innerHTML=(annees.length?annees:[an]).map(a=>`<option ${a===an?'selected':''}>${a}</option>`).join('');
   const parN=new Map();
   tous.filter(x=>x.r&&x.r.an===an).forEach(x=>{ if(!parN.has(x.r.n)) parN.set(x.r.n,[]); parN.get(x.r.n).push(x.d); });
@@ -2832,8 +2875,8 @@ function renderFournisseurs(q='') {
   if(!list.length) { tb.innerHTML='<tr><td colspan="10" style="text-align:center;padding:22px;color:var(--muted);">Aucun fournisseur</td></tr>'; return; }
   tb.innerHTML = list.map(f => {
     const ri = D.fournisseurs.indexOf(f);
-    const nbEntrees = D.entrees.filter(e=>e.fournisseur===f.nom).length;
-    const totalAch = D.entrees.filter(e=>e.fournisseur===f.nom).reduce((s,e)=>s+(e.qty||0)*(e.pu||0),0);
+    const nbEntrees = deAnnee(D.entrees).filter(e=>e.fournisseur===f.nom).length;
+    const totalAch = deAnnee(D.entrees).filter(e=>e.fournisseur===f.nom).reduce((s,e)=>s+(e.qty||0)*(e.pu||0),0);
     return `<tr>
       <td><strong>${f.nom}</strong>${f.notes?`<br><span style="font-size:10px;color:var(--muted);">${f.notes.substring(0,40)}${f.notes.length>40?'…':''}</span>`:''}</td>
       <td>${f.contact||'-'}</td>
@@ -2940,7 +2983,7 @@ function renderClients(q='') {
       <td><strong>${c.nom}</strong></td><td>${c.email||'-'}</td><td>${c.tel||'-'}</td>
       <td>${c.ville||'-'}</td><td style="font-size:10px;">${c.ice||'-'}</td>
       <td><span class="badge bgr">${c.type||''}</span></td>
-      <td>${D.docs.filter(d=>d.clientNom===c.nom).length}</td>
+      <td>${deAnnee(D.docs).filter(d=>d.clientNom===c.nom).length}</td>
       <td>
         <button class="btn-icon" onclick="openClientModal(${ri})">✏️</button>
         <button class="btn-icon" style="color:var(--red);" onclick="delClient(${ri})">🗑</button>
@@ -4285,11 +4328,11 @@ function updateFourFilter(){
 }
 
 function renderEntrees(){
-  fillMoisSelect('flt-mois-ent',D.entrees.map(e=>e.date));
+  fillMoisSelect('flt-mois-ent',deAnnee(D.entrees).map(e=>e.date));
   const fF=(document.getElementById('flt-four-ent')||{}).value||'';
   const mo=(document.getElementById('flt-mois-ent')||{}).value||'';
   const q =((document.getElementById('flt-q-ent')||{}).value||'').toLowerCase().trim();
-  const list=D.entrees.filter(e=>{
+  const list=deAnnee(D.entrees).filter(e=>{
     if(mo&&!(e.date||'').startsWith(mo))return false;
     if(fF&&e.fournisseur!==fF)return false;
     if(q){
@@ -4863,7 +4906,7 @@ function sorPartie(s){
   return (p&&p.cat ? ['Bois massif','Panneaux MDF','Contreplaqué et latté'].includes(p.cat) : /^(BOI|PAN)-/.test(s.produitRef||'')) ? 0 : 1;
 }
 function renderSorties(){
-  fillMoisSelect('flt-mois-sor',D.sorties.map(s=>s.date));
+  fillMoisSelect('flt-mois-sor',deAnnee(D.sorties).map(s=>s.date));
   const fD=(document.getElementById('flt-dest-sor')||{}).value||'';
   const mo=(document.getElementById('flt-mois-sor')||{}).value||'';
   const q =((document.getElementById('flt-q-sor')||{}).value||'').toLowerCase().trim();
@@ -4871,6 +4914,7 @@ function renderSorties(){
   const bonQ=trouverBon(q);
   const list=D.sorties.filter(s=>{
     if(bonQ) return String(s.bs||'').trim()===bonQ;   // numéro de bon : tout le bon, sans les autres filtres
+    if(anneeDe(s)!==ANNEE) return false;
     if(mo&&!(s.date||'').startsWith(mo))return false;
     if(fD&&s.destination!==fD)return false;
     if(fL==='oui'&&!s.chantierId)return false;
@@ -5135,7 +5179,7 @@ function chantierDe(s){
 function sorCle(s,mode){ return sorNormNom(mode==='chantier'?chantierDe(s):personneDe(s)); }
 function sorPeriodeOk(s){
   const mo=(document.getElementById('fi-mois')||{}).value||'';
-  return !mo || (s.date||'').startsWith(mo);
+  return anneeDe(s)===ANNEE && (!mo || (s.date||'').startsWith(mo));
 }
 const FICHE_CATS=[
   {k:'Panneaux',fr:'Bois & panneaux',ar:'الخشب والألواح'},
@@ -5208,7 +5252,7 @@ function fiOpenCh(k){ fiNav(fiChef,decodeURIComponent(k)); }
 
 function renderFiches(){
   const box=document.getElementById('fi-body'); if(!box) return;
-  fillMoisSelect('fi-mois',(D.sorties||[]).map(s=>s.date));
+  fillMoisSelect('fi-mois',deAnnee(D.sorties).map(s=>s.date));
   document.getElementById('fi-mode-p').classList.toggle('btn-primary',ficheMode==='chef');
   document.getElementById('fi-mode-c').classList.toggle('btn-primary',ficheMode==='chantier');
   if(fiCh!=null){ renderFicheDetail(box); return; }
@@ -5463,9 +5507,8 @@ function delSortie(i) {
 // ═══════════════════════════ PAIEMENTS ═══════════════════════════
 function renderPaiements() {
   if(!document.getElementById('pmt-stats') || !document.getElementById('list-pmt')) return;
-  fillMoisSelect('flt-mois-pmt', D.docs.map(d=>d.date));
-  fillAnneeSelect('flt-annee-pmt', D.docs.map(d=>d.date));
-  const list=D.docs.filter(d=>matchMoisFilter(d.date,'flt-mois-pmt','flt-annee-pmt'));
+  fillMoisSelect('flt-mois-pmt', deAnnee(D.docs).map(d=>d.date));
+  const list=deAnnee(D.docs).filter(d=>matchMoisFilter(d.date,'flt-mois-pmt','flt-annee-pmt'));
   const enc=list.filter(x=>x.statut==='payee').reduce((s,x)=>s+x.ttc,0);
   const att=list.filter(x=>x.statut==='envoyee').reduce((s,x)=>s+x.ttc,0);
   const ret=list.filter(x=>x.statut==='retard').reduce((s,x)=>s+x.ttc,0);
@@ -6951,10 +6994,10 @@ window.restePayer = function(doc){
 window.renderTresorerie = function(){
   if(!D.encaissements) D.encaissements=[];
   if(!D.decaissements) D.decaissements=[];
-  const totEnc = D.encaissements.reduce((s,e)=>s+(e.montant||0),0);
-  const totDec = D.decaissements.reduce((s,e)=>s+(e.montant||0),0);
+  const totEnc = deAnnee(D.encaissements).reduce((s,e)=>s+(e.montant||0),0);
+  const totDec = deAnnee(D.decaissements).reduce((s,e)=>s+(e.montant||0),0);
   const solde = totEnc - totDec;
-  const impayes = D.docs.filter(d=>!d.archive&&d.type==='FACTURE').reduce((s,d)=>s+restePayer(d),0);
+  const impayes = deAnnee(D.docs).filter(d=>!d.archive&&d.type==='FACTURE').reduce((s,d)=>s+restePayer(d),0);
   document.getElementById('tr-stats').innerHTML=[
     ['Total encaissé',fmt(totEnc),'bg','green'],
     ['Total décaissé',fmt(totDec),'br','red'],
@@ -6991,9 +7034,9 @@ function calcStatutRelance(jr){
 
 window.renderEncaissements = function(){
   if(!D.encaissements) D.encaissements=[];
-  fillMoisSelect('flt-mois-enc', D.encaissements.map(e=>e.date));
+  fillMoisSelect('flt-mois-enc', deAnnee(D.encaissements).map(e=>e.date));
   const m=(document.getElementById('flt-mois-enc')||{}).value||'';
-  const list = D.encaissements.filter(e=>!m || (e.date||'').startsWith(m));
+  const list = deAnnee(D.encaissements).filter(e=>!m || (e.date||'').startsWith(m));
   const tb=document.getElementById('list-enc');
   if(!tb) return;
   if(!list.length){ tb.innerHTML='<tr><td colspan="9" style="text-align:center;padding:22px;color:var(--muted);">Aucun encaissement</td></tr>'; return; }
@@ -7109,11 +7152,11 @@ window.deleteSelectedEnc = function(){
 
 window.renderDecaissements = function(){
   if(!D.decaissements) D.decaissements=[];
-  fillMoisSelect('flt-mois-dec', D.decaissements.map(d=>d.date));
+  fillMoisSelect('flt-mois-dec', deAnnee(D.decaissements).map(d=>d.date));
   const m=(document.getElementById('flt-mois-dec')||{}).value||'';
   const cat=(document.getElementById('flt-cat-dec')||{}).value||'';
   const statutFlt=(document.getElementById('flt-statut-dec')||{}).value||'';
-  let list = D.decaissements.filter(d=>(!m || (d.date||'').startsWith(m)) && (!cat || d.categorie===cat));
+  let list = deAnnee(D.decaissements).filter(d=>(!m || (d.date||'').startsWith(m)) && (!cat || d.categorie===cat));
   if(statutFlt){
     list = list.filter(d=>{
       const jr = calcJoursRetard(d.date, d.nfac, d.dateFacture);
@@ -7242,11 +7285,7 @@ window.deleteSelectedDec = function(){
 window.renderMarge = function(){
   if(!D.encaissements) D.encaissements=[];
   if(!D.decaissements) D.decaissements=[];
-  const now = new Date();
-  const mois = Array.from({length:12},(_,i)=>{
-    const d = new Date(now.getFullYear(), now.getMonth()-11+i, 1);
-    return d.toISOString().slice(0,7);
-  });
+  const mois = Array.from({length:12},(_,i)=>ANNEE+'-'+String(i+1).padStart(2,'0'));
   const rows = mois.map(m=>{
     const ca = D.encaissements.filter(e=>(e.date||'').startsWith(m)).reduce((s,e)=>s+(e.montant||0),0);
     const charges = D.decaissements.filter(e=>(e.date||'').startsWith(m)).reduce((s,e)=>s+(e.montant||0),0);
@@ -8005,6 +8044,7 @@ const PAGE = `
             <option value="livrer">Avec produits à livrer</option>
             <option value="solde">Soldés</option>
           </select>
+          <button class="btn btn-outline btn-sm" id="ch-btn-rep" style="display:none;" title="Chantiers commencés avant cette année, en cours ou pas encore soldés, sans mouvement cette année" onclick="chToggleReports()"></button>
           <button class="btn btn-outline btn-sm" id="ch-btn-arch" onclick="chToggleArch()">📦 Archive</button>
         </div>
       </div>
@@ -8182,10 +8222,16 @@ window.chBack = function(){ curChId = null; showList(); };
 // ─────────────────────────── LISTE ───────────────────────────
 window.chArchView = false;
 window.chToggleArch = function(){ window.chArchView = !window.chArchView; chSel.clear(); renderChantiers(); };
+window.chReports = false;
+window.chToggleReports = function(v){ window.chReports = v==null ? !window.chReports : !!v; window.chArchView = false; chSel.clear(); renderChantiers(); };
 window.renderChantiers = function(){
   if(chSyncFromDocs()) save();
-  const nbArch = chs().filter(c => c.archive).length;
-  const all = chs().filter(c => !!c.archive === !!window.chArchView).map(normCh);
+  const parAn = chantiersAnnee();
+  if(!parAn.reports.length) window.chReports = false;
+  const nbArch = parAn.actifs.filter(c => c.archive).length;
+  const all = (window.chReports && !window.chArchView ? parAn.reports : parAn.actifs).filter(c => !!c.archive === !!window.chArchView).map(normCh);
+  const bRep = document.getElementById('ch-btn-rep');
+  if(bRep){ bRep.style.display = parAn.reports.length && !window.chArchView ? '' : 'none'; bRep.textContent = window.chReports ? '← Chantiers ' + ANNEE : 'Reports des années passées (' + parAn.reports.length + ')'; }
   const bArch = document.getElementById('ch-btn-arch');
   if(bArch){ bArch.innerHTML = window.chArchView ? '← Retour aux chantiers' : '📦 Archive (' + nbArch + ')'; }
   // Liste des clients ayant des chantiers
@@ -8216,7 +8262,7 @@ window.renderChantiers = function(){
 
   document.getElementById('ch-list-title').innerHTML = selCl.value
     ? `Chantiers de <span style="color:var(--bes);">${esc(selCl.value)}</span> <button class="btn btn-outline btn-sm" style="margin-left:8px;" onclick="chPrintSituationClient(document.getElementById('ch-f-client').value)">🖨 Situation client</button> <button class="btn btn-outline btn-sm" onclick="chPrintSituationAdminClient(document.getElementById('ch-f-client').value)">🔒 Situation admin</button> <button class="btn btn-primary btn-sm" onclick="chNewForClient(document.getElementById('ch-f-client').value)">+ Chantier</button>`
-    : 'Chantiers par client';
+    : (window.chReports && !window.chArchView ? 'Reports : chantiers des années passées, en cours ou pas encore soldés' : 'Chantiers ' + ANNEE + ' par client');
   const q = (document.getElementById('ch-q').value||'').toLowerCase().trim();
   const fType = document.getElementById('ch-f-type').value;
   const fSt = document.getElementById('ch-f-statut').value;
@@ -8242,7 +8288,7 @@ window.renderChantiers = function(){
   chRenderSelBar();
   if(!list.length){
     if(window.chArchView && !all.length){ box.innerHTML = '<div class="ch-empty">Archive vide. Les chantiers archivés (📦) apparaissent ici et peuvent être restaurés.</div>'; return; }
-    box.innerHTML = `<div class="ch-empty">${all.length ? 'Aucun chantier ne correspond aux filtres.' : 'Aucun chantier pour l\'instant.<br><br><button class="btn btn-primary btn-sm" onclick="chOpenModal(null)">+ Créer le premier chantier</button><br><br><span style="font-size:11px;">Astuce : vous pouvez aussi créer les chantiers automatiquement depuis vos devis existants.</span><br><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="chAutoFromDevis()">⚡ Créer un chantier par devis existant</button>'}</div>`;
+    box.innerHTML = `<div class="ch-empty">${all.length ? 'Aucun chantier ne correspond aux filtres.' : 'Aucun chantier en ' + ANNEE + ' pour l\'instant.<br><br><button class="btn btn-primary btn-sm" onclick="chOpenModal(null)">+ Créer le premier chantier</button><br><br><span style="font-size:11px;">Astuce : vous pouvez aussi créer les chantiers automatiquement depuis vos devis existants.</span><br><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="chAutoFromDevis()">⚡ Créer un chantier par devis existant</button>'}</div>`;
     return;
   }
   // Groupement par client
@@ -8426,6 +8472,7 @@ window.chSave = function(){
     ch = normCh(Object.assign({id: Date.now()}, data)); chs().unshift(ch);
   }
   save(); closeModal('modal-chantier');
+  if(!id && anneeDe(ch) !== ANNEE) choisirAnnee(anneeDe(ch), true);
   notify(id ? 'Chantier modifié ✅' : 'Chantier créé ✅', 'ok');
   if(curChId) renderDetail(); else if(!id) chOpenDetail(ch.id, 'devis'); else renderChantiers();
 };
@@ -9883,7 +9930,7 @@ function squelette(){
 }
 function finances(){
   const sum=a=>(a||[]).reduce((t,e)=>t+(Number(e.montant)||0),0);
-  const enc=sum(D.encaissements), dec=sum(D.decaissements), res=enc-dec;
+  const enc=sum(deAnnee(D.encaissements)), dec=sum(deAnnee(D.decaissements)), res=enc-dec;
   const set=(id,v,col)=>{ const el=document.getElementById(id); if(el){ el.textContent=fmtM(v); if(col) el.style.color=col; } };
   set('ds-ca',enc,'#1F6B45'); set('acc-dec',dec,'#8E2A1E'); set('acc-res',res,res<0?'#8E2A1E':'#1F3F66');
 }
@@ -9903,31 +9950,34 @@ function avancementDe(ch){
 function renderAccueil(){
   squelette();
   const box=document.getElementById('acc'); if(!box) return;
-  const docs=(D.docs||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.id||0)-(a.id||0));
-  const chEnCours=(D.chantiers||[]).filter(c=>!c.archive&&(c.statut||'en_cours')==='en_cours');
+  const parAn=chantiersAnnee(), enCoursAn=ANNEE===anneeCourante();
+  const docs=deAnnee(D.docs).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.id||0)-(a.id||0));
+  const chEnCours=parAn.actifs.filter(c=>!c.archive&&(c.statut||'en_cours')==='en_cours');
   const rupt=(D.stock||[]).filter(p=>(Number(p.qty)||0)<=0);
   const d=new Date();
-  const actifs=docs.filter(x=>!x.archive), mois=k=>{ const m=new Date(d.getFullYear(),d.getMonth()-k,1); return {cle:m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0'),nom:m.toLocaleDateString('fr-FR',{month:'short'})}; };
+  const actifs=docs.filter(x=>!x.archive), mois12=Array.from({length:12},(_,i)=>({cle:ANNEE+'-'+String(i+1).padStart(2,'0'),nom:new Date(+ANNEE,i,1).toLocaleDateString('fr-FR',{month:'short'})}));
   const duMois=(type,cle)=>actifs.filter(x=>x.type===type&&String(x.date||'').startsWith(cle)), somme=L=>L.reduce((t,x)=>t+(Number(x.ttc)||0),0);
   const dh=n=>Math.round(n).toLocaleString('fr-FR')+' DH', pl=(n,m)=>n+' '+m+(n>1?'s':'');
-  const ce=mois(0).cle, facM=duMois('FACTURE',ce), devM=duMois('DEVIS',ce);
+  const ce=ANNEE+'-'+String(d.getMonth()+1).padStart(2,'0'), facA=duMois('FACTURE',ANNEE), devA=duMois('DEVIS',ANNEE), facM=duMois('FACTURE',ce), devM=duMois('DEVIS',ce);
   // Même calcul que la page Chantiers : accordé moins payé, hors archives
-  const restes=(D.chantiers||[]).filter(c=>c&&!c.archive).map(c=>{ let v=0; try{ v=Math.max(0,window.chSituation(c).reste||0); }catch(e){} return {c,v}; }).filter(x=>x.v>0.01).sort((a,b)=>b.v-a.v);
-  const cmdO=(D.commandes||[]).filter(c=>c.etat!=='cloture');
-  let h='<div class="acc-top"><div><h1>Vue d’ensemble</h1><p class="acc-date">'+esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</p></div>'+
+  const resteDe=L=>L.filter(c=>c&&!c.archive).map(c=>{ let v=0; try{ v=Math.max(0,window.chSituation(c).reste||0); }catch(e){} return {c,v}; }).filter(x=>x.v>0.01).sort((a,b)=>b.v-a.v);
+  const restes=resteDe(parAn.actifs), reportes=resteDe(parAn.reports), totRep=reportes.reduce((t,x)=>t+x.v,0);
+  const cmdO=cmdsAnnee().filter(c=>c.etat!=='cloture');
+  let h=anneeCartes()+'<div class="acc-top"><div><h1>Bois Eco-Style '+ANNEE+'</h1><p class="acc-date">'+esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</p></div>'+
     '<div class="acc-btns"><button class="btn btn-outline" onclick="accSortie()">Sortie de stock</button><button class="btn btn-outline" onclick="accChantier()">Nouveau chantier</button><button class="btn btn-outline" onclick="accNouveau(\'FACTURE\')">Nouvelle facture</button><button class="btn btn-primary" onclick="accNouveau(\'DEVIS\')">Nouveau devis</button></div></div>';
   h+='<section class="acc-k" aria-label="Chiffres">'+
-    '<button onclick="go_(\'factures\')"><span>Facturé ce mois, TTC</span><b>'+dh(somme(facM))+'</b><small>'+pl(facM.length,'facture')+'</small></button>'+
-    '<button onclick="go_(\'factures\')"><span>Devis de ce mois, TTC</span><b>'+dh(somme(devM))+'</b><small>'+devM.length+' devis</small></button>'+
+    '<button onclick="go_(\'factures\')"><span>Facturé en '+ANNEE+', TTC</span><b>'+dh(somme(facA))+'</b><small>'+pl(facA.length,'facture')+(enCoursAn?', ce mois '+dh(somme(facM)):'')+'</small></button>'+
+    '<button onclick="go_(\'factures\')"><span>Devis de '+ANNEE+', TTC</span><b>'+dh(somme(devA))+'</b><small>'+devA.length+' devis'+(enCoursAn?', ce mois '+devM.length:'')+'</small></button>'+
     '<button onclick="go_(\'chantiers\')"><span>Reste à payer, chantiers</span><b>'+dh(restes.reduce((t,x)=>t+x.v,0))+'</b><small>'+pl(chEnCours.length,'chantier')+' en cours</small></button>'+
     '<button onclick="accRuptures()"><span>Stock en rupture</span><b>'+pl(rupt.length,'article')+'</b><small>Voir la liste</small></button></section>';
-  const six=[5,4,3,2,1,0].map(k=>{ const m=mois(k); return {nom:m.nom,v:somme(duMois('FACTURE',m.cle))}; }), mx=Math.max(1,...six.map(x=>x.v));
+  const six=mois12.map(m=>({nom:m.nom,v:somme(duMois('FACTURE',m.cle)),ce:enCoursAn&&m.cle===ce})), mx=Math.max(1,...six.map(x=>x.v));
   const tache=(ic,t,st,v,fn)=>'<button class="acc-t" onclick="'+fn+'">'+trait(ic)+'<span><b>'+esc(t)+'</b><small>'+esc(st)+'</small></span><b>'+v+'</b></button>';
   const aLierN=window.nbSortiesALier?nbSortiesALier():0;
   const taches=(aLierN?tache('chantiers','Choisir le chantier des sorties','Noms écrits sur les listes papier',aLierN,'sortiesALier()'):'')+restes.slice(0,3).map(x=>tache('tresorerie','Encaisser '+(x.c.clientNom||x.c.nom||''),x.c.nom||'',dh(x.v),'accOuvrirCh('+Number(x.c.id)+')')).join('')+
+    (parAn.reports.length?tache('chantiers','Chantiers reportés des années passées',parAn.reports.length+' en cours ou pas encore soldés',dh(totRep),'accReports()'):'')+
     (rupt.length?tache('stock','Commander les articles en rupture','Stock',rupt.length,'accRuptures()'):'')+
     (cmdO.length?tache('commandes','Suivre les commandes ouvertes','Commandes',cmdO.length,'accBons()'):'');
-  h+='<div class="acc-g"><section class="acc-box"><div class="acc-box-h"><h2>Facturé par mois, en milliers de DH TTC</h2></div><div class="acc-ch">'+six.map(x=>'<div><b>'+(x.v?(x.v/1000).toLocaleString('fr-FR',{maximumFractionDigits:x.v<10000?1:0}):'0')+'</b><i style="height:'+Math.round(x.v/mx*135)+'px"></i>'+esc(x.nom)+'</div>').join('')+'</div></section>'+
+  h+='<div class="acc-g"><section class="acc-box"><div class="acc-box-h"><h2>Facturé par mois en '+ANNEE+', en milliers de DH TTC</h2></div><div class="acc-ch">'+six.map(x=>'<div><b>'+(x.v?(x.v/1000).toLocaleString('fr-FR',{maximumFractionDigits:x.v<10000?1:0}):'0')+'</b><i style="height:'+Math.round(x.v/mx*135)+'px'+(x.ce?';background:#2E5A8E':'')+'"></i>'+esc(x.nom)+'</div>').join('')+'</div></section>'+
     '<section class="acc-box"><div class="acc-box-h"><h2>À traiter</h2></div>'+(taches||'<div style="padding:16px 18px;color:var(--muted);">Rien en attente</div>')+'</section></div>';
   // Derniers documents
   const rows=docs.slice(0,6).map(doc=>{
@@ -9938,7 +9988,7 @@ function renderAccueil(){
   // Chefs d'équipe
   let chefsH='';
   try{
-    const sor=(D.sorties||[]).filter(s=>s.typeMvt!=='AJUSTEMENT_INV');
+    const sor=deAnnee(D.sorties).filter(s=>s.typeMvt!=='AJUSTEMENT_INV');
     const g=grouperPar(sor,chefOf).filter(x=>x.lignes.length).slice(0,6);
     chefsH=g.map(x=>'<div class="acc-li" onclick="accChef(\''+encodeURIComponent(x.nom)+'\')"><span><b>'+esc(x.nom)+'</b><br><span style="font-size:13px;color:var(--muted);">'+esc([...x.chantiers].filter(c=>!c.startsWith('(')).slice(0,2).join(', ')||'—')+([...x.ouvriers].length?' · '+esc([...x.ouvriers].slice(0,2).join(', ')):'')+'</span></span><span style="font-family:var(--mono);font-weight:600;white-space:nowrap;">'+fmtM(x.val)+'</span></div>').join('');
   }catch(e){}
@@ -9959,10 +10009,65 @@ function renderAccueil(){
   }).join('');
   h+='<section class="acc-box" aria-labelledby="acc-av"><div class="acc-box-h"><h2 id="acc-av">Avancement des chantiers</h2><button class="acc-link" onclick="go_(\'chantiers\')">Tous les chantiers ('+chEnCours.length+')</button></div>'+
     (cartes?'<div class="acc-av">'+cartes+'</div>':'<div style="padding:16px 18px;color:var(--muted);">Aucun chantier en cours</div>')+'</section>';
+  h+=anneeDetail(mois12);
   box.innerHTML=h;
   compteurs();
   try{ finances(); }catch(e){ console.error(e); }
 }
+
+// ── Choix de l'année : deux cartes sur l'accueil, et un rappel dans la barre du haut des autres pages
+function anneeCartes(){
+  const A=anneesDispo(), nb=(k,a,f)=>(D[k]||[]).filter(x=>anneeDe(x)===a&&(!f||f(x))).length;
+  return '<section class="an-c" aria-label="Choisir l’année">'+A.map(a=>'<button type="button" aria-pressed="'+(a===ANNEE)+'" onclick="choisirAnnee(\''+a+'\')"><b>'+a+'</b><span><strong>'+(a===anneeCourante()?'Année en cours':a<anneeCourante()?'Année passée':'Année suivante')+'</strong><small>'+nb('docs',a,d=>d.type==='DEVIS')+' devis, '+nb('docs',a,d=>d.type==='FACTURE')+' factures, '+nb('sorties',a)+' sorties</small></span></button>').join('')+'</section>';
+}
+function anneeDetail(mois12){
+  const docs=deAnnee(D.docs).filter(d=>!d.archive), N=x=>Number(x)||0;
+  const mvt=(L,f)=>L.reduce((t,x)=>{ const p=D.stock.find(z=>z.ref===x.produitRef); return t+ht2ttc(N(x.qty)*N(f(x)),p?tauxTvaProduit(p):tauxTvaGlobal()); },0);
+  const ligne=cle=>{
+    const du=L=>(L||[]).filter(x=>String(x.date||'').startsWith(cle)), S=(L,c)=>L.reduce((t,x)=>t+N(x[c]),0);
+    const dv=du(docs).filter(d=>d.type==='DEVIS'), fa=du(docs).filter(d=>d.type==='FACTURE'), e=S(du(D.encaissements),'montant'), c=S(du(D.decaissements),'montant');
+    return [dv.length,S(dv,'ttc'),fa.length,S(fa,'ht'),S(fa,'ttc')-S(fa,'ht'),S(fa,'ttc'),e,c,e-c,mvt(du(D.entrees),x=>x.pu),mvt(du(D.sorties).filter(s=>s.typeMvt!=='AJUSTEMENT_INV'),prixSortieHT)];
+  };
+  const cell=(v,i)=>'<td>'+(!v?'<span class="an-0">0</span>':i===0||i===2?v:fmtM(v))+'</td>';
+  const rang=(nom,L,cl)=>'<tr'+(cl||'')+'><th scope="row">'+esc(nom)+'</th>'+L.map(cell).join('')+'</tr>';
+  const stk=valeurStockTotale(), P=D.params||{}, info=(a,b)=>'<div><dt>'+a+'</dt><dd>'+esc(b==null||b===''?'À compléter':String(b))+'</dd></div>';
+  return '<section class="acc-box" aria-labelledby="acc-an"><div class="acc-box-h"><h2 id="acc-an">Détail de l’année '+ANNEE+', mois par mois (MAD)</h2></div><div style="overflow-x:auto;"><table class="an-t"><thead><tr><th>Mois</th><th>Devis</th><th>Devis TTC</th><th>Factures</th><th>Facturé HT</th><th>TVA</th><th>Facturé TTC</th><th>Encaissé</th><th>Décaissé</th><th>Résultat</th><th>Entrées stock TTC</th><th>Sorties stock TTC</th></tr></thead><tbody>'+
+    mois12.map(m=>rang(new Date(m.cle+'-01T00:00:00').toLocaleDateString('fr-FR',{month:'long'}),ligne(m.cle))).join('')+'</tbody><tfoot>'+rang('Total '+ANNEE,ligne(ANNEE))+'</tfoot></table></div></section>'+
+    '<section class="acc-box" aria-labelledby="acc-soc"><div class="acc-box-h"><h2 id="acc-soc">Société et données communes à toutes les années</h2><button class="acc-link" onclick="go_(\'parametres\')">Paramètres</button></div><dl class="an-i">'+
+    info('Société',P.nom)+info('ICE',P.ice)+info('R.C',P.rc)+info('T.P',P.tp)+info('IF',P.if_)+info('Capital',P.capital)+info('Téléphone',P.tel)+info('Siège',P.siege)+
+    info('Clients',(D.clients||[]).length)+info('Fournisseurs',(D.fournisseurs||[]).length)+info('Articles en stock',(D.stock||[]).filter(p=>N(p.qty)>0).length+' sur '+(D.stock||[]).length)+info('Valeur actuelle du stock TTC',fmtM(stk.ttc)+' MAD')+'</dl></section>';
+}
+window.accReports=function(){ go('chantiers'); if(window.chBack) chBack(); chToggleReports(true); };
+window.choisirAnnee=function(a,sansAfficher){
+  if(a!==ANNEE){
+    ANNEE=a; try{ sessionStorage.setItem('bes_annee',a); }catch(e){}
+    document.querySelectorAll('select[id^="flt-mois"],#fi-mois,#flt-client-docs,#flt-chantier-docs,#ch-f-client,#ref-annee').forEach(s=>{ s.value=''; if(s.id==='ref-annee') s.innerHTML=''; });
+    window.chReports=window.chArchView=window.docsArchView=false;
+  }
+  anneeBarre(); if(sansAfficher) return;
+  const essai=f=>{ try{ f(); }catch(e){ console.error('Année',e); } }, actif=id=>{ const p=document.getElementById('pg-'+id); return p&&p.classList.contains('active'); };
+  essai(()=>renderDashboard()); essai(()=>renderDocs()); essai(()=>renderClients()); essai(()=>renderFournisseurs()); essai(()=>renderPaiements());
+  essai(()=>renderEntrees()); essai(()=>renderSorties()); essai(()=>{ renderCommandes(); renderCmdStats(); });
+  essai(()=>renderTresorerie());
+  if(actif('chantiers')) essai(()=>chBack());
+  if(actif('prelevements')) essai(()=>ongletPrelevements((document.querySelector('#pv-tabs .tab.active')||{dataset:{v:'chantier'}}).dataset.v));
+};
+function anneeBarre(){
+  const bar=document.querySelector('.topbar'), t=document.getElementById('ptitle'); if(!bar||!t) return;
+  let b=document.getElementById('an-barre');
+  if(!b){ b=document.createElement('div'); b.id='an-barre'; b.setAttribute('role','group'); b.setAttribute('aria-label','Année affichée'); t.after(b); b.onclick=e=>{ const x=e.target.closest('[data-an]'); if(x) choisirAnnee(x.dataset.an); }; }
+  b.innerHTML=anneesDispo().map(a=>'<button type="button" data-an="'+a+'" aria-pressed="'+(a===ANNEE)+'">'+a+'</button>').join('');
+}
+// Une saisie datée d'une autre année (nouveau devis, facture tirée d'un devis 2026…) : l'application passe à cette année
+const parAnnee=()=>{ const n={}; ['docs','entrees','sorties','commandes','encaissements','decaissements'].forEach(k=>(D[k]||[]).forEach(x=>{ const a=anneeDe(x); n[a]=(n[a]||0)+1; })); return n; };
+let nbAvant=parAnnee();
+const _saveAn=window.save;
+window.save=function(){
+  const r=_saveAn.apply(this,arguments), n=parAnnee(), plus=Object.keys(n).filter(a=>n[a]>(nbAvant[a]||0));
+  nbAvant=n;
+  if(plus.length&&!plus.includes(ANNEE)){ choisirAnnee(plus.sort().pop(),true); setTimeout(()=>notify('Enregistré dans '+ANNEE+' : l’application affiche '+ANNEE,'ok'),600); }
+  return r;
+};
 
 window.go_=go;
 window.accNouveau=function(type){
@@ -10021,8 +10126,9 @@ function accTopbar(page){
   const acc=page==='dashboard';
   if(t){ t.style.display=acc?'none':''; if(acc) t.textContent='Accueil'; }
   if(tb) tb.style.display=acc?'none':'';
+  const ab=document.getElementById('an-barre'); if(ab) ab.style.display=/^(dashboard|clients|outillage|catalogue|historique|import|parametres)$/.test(page||'')?'none':'';
 }
-function init(){ enTete(); squelette(); accTopbar((document.querySelector('.page.active')||{}).id==='pg-dashboard'?'dashboard':''); try{ renderAccueil(); }catch(e){ console.error('Accueil',e); } const t=document.getElementById('ptitle'); if(t&&t.textContent==='Tableau de bord') t.textContent='Accueil'; }
+function init(){ enTete(); anneeBarre(); squelette(); accTopbar((document.querySelector('.page.active')||{}).id==='pg-dashboard'?'dashboard':''); try{ renderAccueil(); }catch(e){ console.error('Accueil',e); } const t=document.getElementById('ptitle'); if(t&&t.textContent==='Tableau de bord') t.textContent='Accueil'; }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(init,50)); else setTimeout(init,50);
 window.addEventListener('load',()=>setTimeout(()=>{ enTete(); try{ renderAccueil(); }catch(e){} },900));
 })();
@@ -10088,7 +10194,7 @@ function liste(){
 function compte(){ const n=lignes().length; document.getElementById('is-nb').textContent=n+' ligne'+(n>1?'s':'')+', '+cols.length+' colonne'+(cols.length>1?'s':''); document.getElementById('is-ok').disabled=!n||!cols.length; }
 window.ouvrirImpressionStock=function(etat){
   let ov=document.getElementById('modal-impr-stock'); if(ov) ov.remove();
-  cats=toutesCats(); off=new Set(); rech=''; charger(etat||'stock');
+  cats=toutesCats(); off=new Set(); rech=''; du=ANNEE+'-01-01'; au=ANNEE+'-12-31'; charger(etat||'stock');
   ov=document.createElement('div'); ov.className='modal-overlay open'; ov.id='modal-impr-stock';
   ov.innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="is-t"><div class="modal-hdr"><div class="modal-title" id="is-t">Imprimer le stock</div><button class="modal-close" data-fermer aria-label="Fermer">&times;</button></div><div class="is-m" id="is-corps"></div><div class="modal-foot" style="align-items:center;"><span id="is-nb" style="margin-right:auto;color:var(--muted);"></span><button class="btn btn-outline" data-fermer>Annuler</button><button class="btn btn-primary" id="is-ok">Imprimer ou PDF</button></div></div>';
   document.body.appendChild(ov); dessine();
@@ -10157,7 +10263,7 @@ const tous=()=>(D.sorties||[]).filter(s=>s.typeMvt!=='AJUSTEMENT_INV');
 const v=id=>($(id)||{}).value||'';
 function lignes(sauf){
   const du=v('pv-du'), au=v('pv-au'), p=sauf==='p'?'':v('pv-p'), c=sauf==='c'?'':v('pv-c'), t=v('pv-q').toLowerCase().trim();
-  return tous().filter(s=>(!du||(s.date||'')>=du)&&(!au||(s.date||'')<=au)&&(!p||qui(s)===p)&&(!c||ou(s)===c)&&(!t||((s.produitDes||'')+' '+(s.produitRef||'')+' '+(s.bs||'')+' '+(s.nomListe||'')+' '+(s.note||'')).toLowerCase().includes(t)));
+  return deAnnee(tous()).filter(s=>(!du||(s.date||'')>=du)&&(!au||(s.date||'')<=au)&&(!p||qui(s)===p)&&(!c||ou(s)===c)&&(!t||((s.produitDes||'')+' '+(s.produitRef||'')+' '+(s.bs||'')+' '+(s.nomListe||'')+' '+(s.note||'')).toLowerCase().includes(t)));
 }
 const somme=L=>L.reduce((t,s)=>t+val(s),0);
 const parCle=(L,f)=>{ const g=new Map(); L.forEach(s=>{ const k=f(s); g.has(k)?g.get(k).push(s):g.set(k,[s]); }); return [...g].sort((a,b)=>(a[0]===SANS_P||a[0]===SANS_C)-(b[0]===SANS_P||b[0]===SANS_C)||a[0].localeCompare(b[0])); };
@@ -10169,7 +10275,7 @@ const papier=R=>{ const N=[...new Set(R.filter(s=>s.nomListe&&!aLier(s)).map(s=>
 // Hiba écrit le nom de la liste papier ; Tarek choisit ici le chantier, une seule fois par nom (le lien est retenu).
 // « Chantier direct » : travail de Mr Hassan sans devis, le chantier est créé avec le nom de la liste.
 const DIRECT='Mr Hassan (chantiers directs)';
-const groupesALier=()=>parCle(tous().filter(aLier),ou).sort((a,b)=>somme(b[1])-somme(a[1]));
+const groupesALier=()=>parCle(deAnnee(tous()).filter(aLier),ou).sort((a,b)=>somme(b[1])-somme(a[1]));
 const MOTS_VAGUES=new Set('FAUX CADRE CADRES VRAIE PORTE PORTES PLACARD PLACARDS VILLA VILLAS CUISINE MEUBLE MEUBLES MAISON SECOND WORK TEMOIN CHANTIER COMPLEMENT CLIENT PROJET APPARTEMENT HASSAN'.split(' '));
 const motsNom=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().split(/[^A-Z0-9]+/).filter(m=>m.length>3&&!MOTS_VAGUES.has(m));
 window.nbSortiesALier=()=>groupesALier().length;
@@ -10252,7 +10358,7 @@ function rendre(){
   const L=lignes(), box=$('pv-corps');
   const ouverts=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.k));
   $('pv-tot').innerHTML='<span><b>'+L.length+'</b> prélèvement'+(L.length>1?'s':'')+'</span><span><b>'+new Set(L.map(qui).filter(x=>x!==SANS_P)).size+'</b> personne(s)</span><span><b>'+new Set(L.map(ou).filter(x=>x!==SANS_C)).size+'</b> chantier(s)</span><span>Valeur TTC <b>'+fmt(somme(L))+'</b></span>';
-  if(!L.length){ box.innerHTML='<div class="pv-v">'+(tous().length?'Aucun prélèvement avec ces choix.':'Aucun prélèvement enregistré. Clique sur « + Sortie » pour commencer.')+'</div>'; return; }
+  if(!L.length){ box.innerHTML='<div class="pv-v">'+(deAnnee(tous()).length?'Aucun prélèvement avec ces choix.':'Aucun prélèvement enregistré. Clique sur « + Sortie » pour commencer.')+'</div>'; return; }
   if(vue==='detail'){
     box.innerHTML='<div class="card pv-l"><table><thead><tr><th>Date</th><th>Personne</th><th>Chantier</th><th>Article</th><th class="n">Quantité</th><th class="n">Valeur TTC</th><th>N° BS</th><th></th></tr></thead><tbody>'+parDate(L).map(s=>{
       const d=' data-id="'+h(s.id)+'" data-r="'+h(s.produitRef)+'"';
@@ -10274,7 +10380,7 @@ window.ongletPrelevements=function(o,personne){
   }
   sorVue=o; sorOuvert=null; selGroupes.clear(); selSorties.clear();
   const i=$('flt-q-sor'); if(trouverBon(i.value)) i.value='';
-  fillMoisSelect('flt-mois-sor',D.sorties.map(s=>s.date)); renderSorties();
+  fillMoisSelect('flt-mois-sor',deAnnee(D.sorties).map(s=>s.date)); renderSorties();
 };
 
 // Impression : ce qui est affiché, ou une seule personne / un seul chantier

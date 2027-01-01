@@ -188,7 +188,7 @@ BESNoms.brancherListe(fSortie.nomListe, fSortie.chantier, () => S.liens || [], (
 fSortie.addEventListener('change', e => { if (e.target.name !== 'destination' && (fSortie.chantier.value || fSortie.nomListe.value.trim())) fSortie.destination.value = 'Chantier'; });
 // Numéro à écrire sur la liste papier : le même bon continue pour le même chantier
 function majBon() {
-  const l = fSortie.nomListe.value.trim(), c = fSortie.destination.value === 'Chantier' ? fSortie.chantier.value || l : '', b = c && BESNoms.bon(S.bons || [], c, l);
+  const l = fSortie.nomListe.value.trim(), c = fSortie.destination.value === 'Chantier' ? fSortie.chantier.value || l : '', b = c && BESNoms.bon((S.bons || []).filter(b => !/^BS-\d+-\d{4}$/.test(b.bs) || b.bs.endsWith('-' + new Date().getFullYear())), c, l);
   $('bs-info').textContent = fSortie.bs.value.trim() || !c ? '' : b ? 'Même chantier : le bon ' + b + ' continue' : 'Nouveau chantier : un nouveau numéro sera créé';
 }
 ['input', 'change', 'reset'].forEach(t => fSortie.addEventListener(t, () => setTimeout(majBon)));
